@@ -50,8 +50,8 @@ Uttrykket nullfyller bare 5xx-telleren når totaltrafikken finnes; manglende tot
 ## 3. Avklar teknisk helse
 
 1. Se runtimefeil, restarts og ready/desired uavhengig av HTTP-panelene.
-2. Åpne Feiloversikt og det avgrensede loggsøket fra tjenesteraden.
-3. Bruk stabil hendelsestype, feilkode og operasjon i Feiloversikt. Åpne **Feil i APM** for plattformens egen gruppering og traces. Ikke bruk rå payload eller dynamisk URL som egne grupperingsnøkler.
+2. Klikk **Serverloggfeil** i tjenesteraden og les hendelsene i det samme tidsrommet.
+3. Bruk hendelsestype, feilkode og operasjon fra hendelsen. Følg sporlenken når den finnes. Nettleserfeil åpnes i NAIS Issues fra egen kolonne.
 4. Kontroller nylige endringer i NAIS Console/GitHub. Kontrollrommet viser foreløpig ikke verifisert deploy-SHA eller deploytid; pod-alder er ikke deploybevis.
 
 ## 4. Velg handling
@@ -59,7 +59,7 @@ Uttrykket nullfyller bare 5xx-telleren når totaltrafikken finnes; manglende tot
 ### Restarts: årsak før tiltak
 
 - **15m** viser nylig aktivitet; **24t** er historikk som også kan inkludere erstattede podder. Prometheus estimerer tellerøkningen, så verdiene er ikke en eksakt hendelseslogg.
-- **OOMKilled:** åpne **Minne og ressurser** fra detaljpanelet, utvid **Runtime — process resources** i APM og sammenhold containerens minnebruk og minnegrense i samme tidsrom. For JVM-apper er heap bare en del av minnet; se også native minne, tråder og buffere. Ikke øk grensen eller anta minnelekkasje uten å undersøke forløpet.
+- **OOMKilled:** åpne **CPU og minne · NAIS Backend** ved podtabellen og utvid **Runtime — process resources**. **Container Resources** viser tjenestens gjennomsnitt på tvers av poddene. Undersøk målingene for den berørte podden rundt avslutningstidspunktet før du konkluderer. For JVM-apper er heap bare en del av minnet; se også native minne, tråder og buffere. Ikke øk grensen eller anta minnelekkasje uten å undersøke forløpet.
 - **Error:** åpne poddens logger rundt hendelsen. En ikke-null exit-status sier ikke alene om feilen skyldtes oppstart, en dependency, prosesskrasj eller en probe.
 - **Ukjent årsak:** manglende metrikk er ikke bevis på normal deploy. Siste avslutningsårsak på en nåværende pod kan være eldre enn tellevinduet. Historiske podlogger kan også være utilgjengelige.
 - Vanlig pod-utskifting eller skalering er ikke en containerrestart. Klare replikaer kan likevel falle kort under en utrulling; vurder grafen over tid og eventuell brukerimpact sammen.
@@ -84,7 +84,7 @@ Uttrykket nullfyller bare 5xx-telleren når totaltrafikken finnes; manglende tot
 
 Kjør som tabletop eller i dev med en ufarlig testtjeneste:
 
-1. Bruk et tidsrom med kjent trafikk og bekreft APM-/logg-/Feiloversikt-lenkene.
+1. Bruk et tidsrom med kjent trafikk og bekreft lenkene til serverhendelser, nettleserfeil, spor og omstarter.
 2. Bruk et tidsrom eller en HTTP-tjeneste uten aktuell SERVER-serie og bekreft at den står som `Sett siste 30 min`/`Ingen nyere data`, uten å påstå verken feil eller frisk tjeneste.
 3. Bruk en kjent runtimefeil uten OTel-feil og bekreft at sannhetene ikke kollapses.
 4. Avbryt testen hvis den krever produksjonsfeil, ekte payload eller personidentifikator.

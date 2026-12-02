@@ -606,7 +606,11 @@ export const applications: Application[] = [
 		repository: "navikt/syfooppdfgen",
 		role: "backend-api",
 		criticality: "high",
-		lifecycle: active,
+		lifecycle: {
+			state: "retired",
+			retiredOn: "2026-10-27",
+			reason: "Erstattet av esyfo-pdfgen i navikt/esyfo-pdfgen#1.",
+		},
 		context: context(["oppfolgingsplan"], ["journey:document-delivery"]),
 		coverageProfile: "standard-http",
 	}),
@@ -1422,7 +1426,7 @@ export const runtimeInventory: RuntimeInventory = {
 		approvedOn: "2026-08-28",
 		ownerTeam: "team-esyfo",
 		expected: {
-			applications: 26,
+			applications: 25,
 			jobs: 1,
 			ownedTopics: 10,
 			browserSurfaces: 11,

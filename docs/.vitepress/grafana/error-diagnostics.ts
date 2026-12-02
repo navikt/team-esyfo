@@ -18,7 +18,7 @@ ${validated("safe_exception_type", "exception_type", "^([A-Za-z][A-Za-z0-9_.:$]{
 ${validated("safe_sql_state", "sql_state", "^[0-9A-Z]{5}$")}
 ${validated("safe_task_name", "task_name", "^[A-Za-z][A-Za-z0-9_.$]{0,159}$")}
 | label_format error_details=\`{{ if .safe_upstream }}{{ .safe_upstream }} · {{ end }}{{ if .safe_upstream_status }}HTTP {{ .safe_upstream_status }} · {{ end }}{{ if .safe_exception_type }}{{ .safe_exception_type }} · {{ end }}{{ if and .safe_cause_type (ne .safe_cause_type .safe_exception_type) }}Årsakstype: {{ .safe_cause_type }} · {{ end }}{{ if .safe_sql_state }}SQLState {{ .safe_sql_state }} · {{ end }}{{ if .safe_task_name }}Jobb: {{ .safe_task_name }} · {{ end }}\`
-| label_format error_details=\`{{ if .error_details }}{{ trimSuffix " · " .error_details }}{{ else }}Ingen tekniske felt oppgitt – se rålogger{{ end }}\``;
+| label_format error_details=\`{{ if .error_details }}{{ trimSuffix " · " .error_details }}{{ else }}Ingen diagnosefelt{{ end }}\``;
 
 // Generate a bounded window from Loki's event timestamp, not the browser's
 // current time. Milliseconds are required by the Grafana Explore URL schema.

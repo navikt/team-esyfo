@@ -1,11 +1,8 @@
 # Design av driftsdashboardene
 
-Teamet trenger rask orientering og en kort vei til bevis, ikke enda et system for sakshåndtering. Vi beholder derfor to tydelige innganger:
+[Kontrollrommet](./kontrollrom) er teamets inngang til produksjonsdrift. **Oversikt** viser hvor et signal kommer fra. Tjenestefanen samler serverhendelser, podhistorikk og signaler som teamet selv vedlikeholder. Nettleserfeil og spor åpnes direkte i NAIS APM med tjeneste og tidsrom.
 
-| Dashboard | Spørsmål | Neste steg |
-|---|---|---|
-| [Kontrollrom](./kontrollrom) | Hvor bør vi undersøke nå? | Velg tjeneste og undersøk trafikk, feil, replikaer eller meldingsbehandling. |
-| [Feiloversikt](./feildrilldown) | Hva feiler, når skjer det, og hvilket forløp kan vi undersøke? | Åpne feilgruppens logger, tjenestens APM eller et konkret trace. |
+[Feiloversikt og Feildetaljer](./feildrilldown) er tilgjengelige for lagrede lenker, sammenligning med testmiljø og arbeid med loggkontraktene.
 
 ## Valgene vi bygger på
 

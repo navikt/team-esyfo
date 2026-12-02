@@ -6,18 +6,21 @@ const TO = grafanaVariable("__to");
 export const apmDataLink = (
 	service: string,
 	environment = "prod",
-	tab: "overview" | "issues" | "traces" | "backend" | "frontend" = "overview",
+	tab:
+		| "overview"
+		| "issues"
+		| "traces"
+		| "backend"
+		| "frontend"
+		| "logs" = "overview",
 ) =>
 	`/a/nais-apm-app/services/team-esyfo/${service}?environment=${environment}&tab=${tab}&from=${FROM}&to=${TO}`;
 
+export const errorTraceDataLink = (service: string) =>
+	`${apmDataLink(service, "prod", "traces")}&traceStatus=error&traceSpanKind=SPAN_KIND_SERVER`;
+
 export const runtimeLogsDataLink = (service: string, environment = "prod") =>
 	`/a/grafana-lokiexplore-app/explore/service/${service}/logs?from=${FROM}&to=${TO}&var-ds=${LOKI_DATASOURCE_UID}&var-filters=service_name%7C%3D%7C${service}&var-filters=service_namespace%7C%3D%7Cteam-esyfo&var-filters=k8s_cluster_name%7C%3D%7C${environment}`;
-
-export const runtimeErrorLogsDataLink = (
-	service: string,
-	environment = "prod",
-) =>
-	`${runtimeLogsDataLink(service, environment)}&var-levels=detected_level%7C%3D%7Cerror`;
 
 export const encodeExploreState = (value: unknown) => {
 	const variables: string[] = [];

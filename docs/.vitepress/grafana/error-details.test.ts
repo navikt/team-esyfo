@@ -83,6 +83,53 @@ test("hele forløpet følger samme trace på tvers av tjenester og loggnivå", (
 	assert.match(state.queries[0].expr, /\{32\}/);
 });
 
+test("første loggvalg åpner meldingene fra valgt rad i både prod og dev", () => {
+	const panels = JSON.parse(serializeErrorDetailsDashboard()).spec.elements;
+	const overrides = panels["panel-2"].spec.vizConfig.spec.fieldConfig.overrides;
+	const linksOf = (field: string): Array<{ title: string; url: string }> =>
+		overrides
+			.find(
+				(override: { matcher: { options: string } }) =>
+					override.matcher.options === field,
+			)
+			.properties.find((property: { id: string }) => property.id === "links")
+			.value;
+	const [first] = linksOf("action");
+	assert.equal(first.title, "Les loggmelding");
+	for (const env of ["prod", "dev"]) {
+		const link = first.url
+			.replace("${runtime_environment:raw}", env)
+			.replaceAll(
+				'${__data.fields["service_name"]}',
+				"syfo-oppfolgingsplan-frontend",
+			)
+			.replaceAll('${__data.fields["event_nanos"]}', "1800000000000321456")
+			.replaceAll('${__data.fields["event_pod"]}', "plan-pod")
+			.replaceAll('${__data.fields["event_container"]}', "-")
+			.replaceAll('${__data.fields["event_from"]}', "1799999999999")
+			.replaceAll('${__data.fields["event_to"]}', "1800000000001");
+		const state = pane(link);
+		assert.deepEqual(state.range, {
+			from: "1799999999999",
+			to: "1800000000001",
+		});
+		const expr = state.queries[0].expr;
+		assert.ok(expr.includes(`k8s_cluster_name="${env}"`));
+		assert.match(
+			expr,
+			/event_nanos="1800000000000321456" \| event_pod="plan-pod" \| event_container="-"/,
+		);
+		assert.match(expr, /log_message="message", log_msg="msg"/);
+		assert.doesNotMatch(expr, /\$\{/);
+	}
+	assert.deepEqual(
+		linksOf("more_logs").map(({ title }) => title),
+		["Tjenestelogger ±2 min", "Rålogger for gruppen"],
+	);
+	assert.match(recentErrorSamplesQuery, /Ingen diagnosefelt/);
+	assert.doesNotMatch(recentErrorSamplesQuery, /se rålogger/);
+});
+
 test("uten trace finnes alle tjenestelogger rundt hendelsens tidspunkt", () => {
 	const state = pane(
 		runtimeEventContextDataLink()
@@ -123,7 +170,14 @@ test("detaljvisningen viser konkrete hendelser og trace uten ekstra analysepanel
 		spec.variables.find(({ spec }) => spec.name === "app")?.spec.multi,
 		false,
 	);
-	for (const name of ["app", "container", "event", "code", "operation", "level"])
+	for (const name of [
+		"app",
+		"container",
+		"event",
+		"code",
+		"operation",
+		"level",
+	])
 		assert.equal(
 			spec.variables.find(({ spec }) => spec.name === name)?.spec.hide,
 			"hideVariable",
