@@ -4206,69 +4206,50 @@
                     {
                       "kind": "RowsLayoutRow",
                       "spec": {
-                        "title": "Serverfeil",
+                        "title": "Feil",
                         "collapse": false,
                         "hideHeader": true,
                         "layout": {
-                          "kind": "GridLayout",
+                          "kind": "AutoGridLayout",
                           "spec": {
+                            "maxColumnCount": 2,
+                            "columnWidthMode": "narrow",
+                            "rowHeightMode": "custom",
+                            "rowHeight": 106,
                             "items": [
                               {
-                                "kind": "GridLayoutItem",
+                                "kind": "AutoGridLayoutItem",
                                 "spec": {
                                   "element": {
                                     "kind": "ElementReference",
                                     "name": "panel-15"
-                                  },
-                                  "height": 3,
-                                  "width": 24,
-                                  "x": 0,
-                                  "y": 0
+                                  }
                                 }
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    },
-                    {
-                      "kind": "RowsLayoutRow",
-                      "spec": {
-                        "title": "Nettleserfeil",
-                        "collapse": false,
-                        "hideHeader": true,
-                        "layout": {
-                          "kind": "GridLayout",
-                          "spec": {
-                            "items": [
+                              },
                               {
-                                "kind": "GridLayoutItem",
+                                "kind": "AutoGridLayoutItem",
                                 "spec": {
                                   "element": {
                                     "kind": "ElementReference",
                                     "name": "panel-40"
                                   },
-                                  "height": 3,
-                                  "width": 24,
-                                  "x": 0,
-                                  "y": 0
-                                }
-                              }
-                            ]
-                          }
-                        },
-                        "conditionalRendering": {
-                          "kind": "ConditionalRenderingGroup",
-                          "spec": {
-                            "visibility": "show",
-                            "condition": "and",
-                            "items": [
-                              {
-                                "kind": "ConditionalRenderingVariable",
-                                "spec": {
-                                  "variable": "service",
-                                  "operator": "matches",
-                                  "value": "^(aktivitetskrav-frontend|dialogmote-frontend|dinesykmeldte|meroppfolging-frontend|syfo-oppfolgingsplan-frontend)$"
+                                  "conditionalRendering": {
+                                    "kind": "ConditionalRenderingGroup",
+                                    "spec": {
+                                      "visibility": "show",
+                                      "condition": "and",
+                                      "items": [
+                                        {
+                                          "kind": "ConditionalRenderingVariable",
+                                          "spec": {
+                                            "variable": "service",
+                                            "operator": "matches",
+                                            "value": "^(aktivitetskrav-frontend|dialogmote-frontend|dinesykmeldte|meroppfolging-frontend|syfo-oppfolgingsplan-frontend)$"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
                                 }
                               }
                             ]
@@ -4820,7 +4801,7 @@
       },
       {
         "type": "link",
-        "title": "Kildeversjon 662f2fa699",
+        "title": "Kildeversjon 6abe4afdd7",
         "icon": "external link",
         "tooltip": "Sammenlign kildeversjonen med JSON-filen på main. Ulik versjon betyr at denne importen avviker fra main.",
         "tags": [],

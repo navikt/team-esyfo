@@ -101,6 +101,7 @@ const expressions = (value: unknown) => values(value, "expr") as string[];
 
 type Item = {
 	spec: {
+		conditionalRendering?: never;
 		element: { name: string };
 		x: number;
 		y: number;
@@ -120,25 +121,31 @@ type Variable = {
 		skipUrlSync: boolean;
 	};
 };
+type Condition = {
+	kind: string;
+	spec: {
+		visibility: string;
+		condition: string;
+		items: Array<{
+			kind: string;
+			spec: { variable: string; operator: string; value: string };
+		}>;
+	};
+};
+type AutoItem = {
+	spec: { element: { name: string }; conditionalRendering?: Condition };
+};
 type Row = {
 	kind: string;
 	spec: {
 		title: string;
 		collapse: boolean;
 		hideHeader: boolean;
-		layout: { kind: string; spec: { items: Item[] } };
+		layout:
+			| { kind: "GridLayout"; spec: { items: Item[] } }
+			| { kind: "AutoGridLayout"; spec: { items: AutoItem[]; maxColumnCount: number } };
 		variables?: Variable[];
-		conditionalRendering?: {
-			kind: string;
-			spec: {
-				visibility: string;
-				condition: string;
-				items: Array<{
-					kind: string;
-					spec: { variable: string; operator: string; value: string };
-				}>;
-			};
-		};
+		conditionalRendering?: Condition;
 	};
 };
 type Tab = {
@@ -421,6 +428,22 @@ test("viser fire felles oversiktskort og tjenestetabellen som standard", () => {
 		assert.ok(!serialized.includes(text));
 });
 
+const visibleForService = (condition: Condition | undefined, service: string) => {
+	if (!condition) return true;
+	assert.equal(condition.kind, "ConditionalRenderingGroup");
+	assert.equal(condition.spec.visibility, "show");
+	assert.equal(condition.spec.condition, "and");
+	assert.equal(condition.spec.items.length, 1);
+	const rule = condition.spec.items[0];
+	if (["raw_event_nanos", "server_log_source"].includes(rule.spec.variable)) return false;
+	assert.equal(rule.kind, "ConditionalRenderingVariable");
+	assert.equal(rule.spec.variable, "service");
+	assert.ok(["equals", "matches"].includes(rule.spec.operator));
+	return rule.spec.operator === "equals"
+		? service === rule.spec.value
+		: new RegExp(rule.spec.value).test(service);
+};
+
 test("viser HTTP etter inventarkontrakt og særdiagnostikk bare for riktig eier", () => {
 	const ownerPanels: Record<string, string[]> = {
 		"syfo-oppfolgingsplan-backend": ["panel-33", "panel-34", "panel-26"],
@@ -434,26 +457,11 @@ test("viser HTTP etter inventarkontrakt og særdiagnostikk bare for riktig eier"
 		for (const row of detailRows()) {
 			assert.equal(row.spec.collapse, false);
 			assert.equal(row.spec.hideHeader, true);
-			const condition = row.spec.conditionalRendering;
-			if (condition) {
-				assert.equal(condition.kind, "ConditionalRenderingGroup");
-				assert.equal(condition.spec.visibility, "show");
-				assert.equal(condition.spec.condition, "and");
-				assert.equal(condition.spec.items.length, 1);
-				const rule = condition.spec.items[0];
-				if (["raw_event_nanos", "server_log_source"].includes(rule.spec.variable)) continue;
-				assert.equal(rule.kind, "ConditionalRenderingVariable");
-				assert.equal(rule.spec.variable, "service");
-				assert.ok(["equals", "matches"].includes(rule.spec.operator));
-				const matches =
-					rule.spec.operator === "equals"
-						? runtime.name === rule.spec.value
-						: new RegExp(rule.spec.value).test(runtime.name);
-				if (!matches) continue;
+			if (!visibleForService(row.spec.conditionalRendering, runtime.name)) continue;
+			for (const item of row.spec.layout.spec.items) {
+				const condition = item.spec.conditionalRendering;
+				if (visibleForService(condition, runtime.name)) visible.push(item.spec.element.name);
 			}
-			visible.push(
-				...row.spec.layout.spec.items.map(({ spec }) => spec.element.name),
-			);
 		}
 		const expectsHttp = controlRoomServerApplications.some(
 			(app) => app.runtime.name === runtime.name,
@@ -1259,14 +1267,21 @@ test("har unik, deterministisk fanelayout uten overlapp eller foreldreløse pane
 	const ids = Object.values(panelMap).map(({ spec }) => spec.id);
 	assert.equal(new Set(ids).size, ids.length);
 	const names: string[] = [];
-	for (const row of detailRows()) {
+	const grids = [overviewItems()];
+	for (const [index, row] of detailRows().entries()) {
 		assert.equal(row.kind, "RowsLayoutRow");
-		assert.equal(row.spec.layout.kind, "GridLayout");
+		const layout = row.spec.layout;
+		if (index === 0) {
+			assert.equal(layout.kind, "AutoGridLayout");
+			assert.equal(layout.spec.maxColumnCount, 2);
+			const cards = layout.spec.items.map(({ spec }) => spec.element.name);
+			assert.deepEqual(cards, ["panel-15", "panel-40"]);
+			names.push(...cards);
+		} else {
+			assert.equal(layout.kind, "GridLayout");
+			grids.push(layout.spec.items);
+		}
 	}
-	const grids = [
-		overviewItems(),
-		...detailRows().map((row) => row.spec.layout.spec.items),
-	];
 	for (const items of grids) {
 		for (let i = 0; i < items.length; i++) {
 			const a = items[i].spec;
