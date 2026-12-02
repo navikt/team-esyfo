@@ -379,7 +379,7 @@ describe("feiloversikt-dashboard", () => {
 	});
 
 	test("genererer runtime- og browserscope separat fra inventaret", () => {
-		assert.equal(dashboardApplications.length, 26);
+		assert.equal(dashboardApplications.length, 25);
 		assert.deepEqual(
 			dashboardApplicationOptions.map(({ value }) => value),
 			currentApplications.map(({ runtime }) => runtime.name),
@@ -498,6 +498,7 @@ describe("feiloversikt-dashboard", () => {
 			runtimeByServiceQuery,
 		]) {
 			assert.match(query, /service_namespace="team-esyfo"/);
+			assert.ok(query.includes('| kind=""'));
 			assert.match(
 				query,
 				/k8s_cluster_name=~"\^\$\{runtime_environment:regex\}\$"/,

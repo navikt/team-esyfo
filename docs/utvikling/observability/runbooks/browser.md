@@ -4,7 +4,7 @@ Browserdelen i Kontrollrommet skiller kildekodekonfigurasjon fra operative måli
 
 ## 1. Bekreft identitet og dekning
 
-1. Åpne runtimeinventaret fra Kontrollrommets browserstatus og finn browserflaten der.
+1. Finn browserflaten i [runtimeinventaret](../runtimeinventar).
 2. Bekreft `browserIdentity.serviceName` mot faktisk Faro-konfig i kildekoden og deployert revision.
 3. Skill statusene:
    - SDK-konfigurert betyr bare at kildekoden forsøker å sende telemetry.
@@ -13,8 +13,8 @@ Browserdelen i Kontrollrommet skiller kildekodekonfigurasjon fra operative måli
 
 ## 2. Triage et browser-unntak
 
-1. Åpne Feiloversikt fra Kontrollrommet og velg samme tidsrom og service.
-2. Se på stabil exception-type/fingerprint og normalisert side-ID når den finnes.
+1. Klikk tallet i **Nettleserfeil** i kontrollrommet. NAIS Issues åpnes for riktig flate og tidsrom. Velg **Browser** for å avgrense listen til nettleserhendelser.
+2. Sammenlign **forekomster** med **berørte økter**. Åpne feilgruppen og bruk stack eller kildefil når de finnes. Meldingen `Script error.` alene forteller ikke hvilket skript som feilet.
 3. Ikke summer hendelser på tvers av flater med ulik eller ukjent samplingrate.
 4. Omtal en exception som en **samplet hendelse**, ikke en session eller bruker.
 5. Koble til backendspor bare når en sanitert trace-/correlation-identitet faktisk finnes.
@@ -31,7 +31,7 @@ Browserdelen i Kontrollrommet skiller kildekodekonfigurasjon fra operative måli
 Når et CWV-/page-load-panel viser `No data` i NAIS sitt generiske dashboard:
 
 1. Bekreft app- og env-identitet.
-2. Teamets nåværende Faro exception-query har ikke verifisert miljødimensjon. Ikke les den som produksjonsstatus eller konkluder med 0 page loads eller god ytelse.
+2. Kontrollrommets produksjonstall teller Faro-unntak. Page loads og ytelsesmålinger må undersøkes separat.
 3. Verifiser event-/measurement-schema, miljølabel og faktisk sampling i den aktuelle flatens rollout.
 4. Først etter en kontrollert test kan LCP/INP/CLS p75 vises per flate eller normalisert side. Ulike sample rates skal ikke summeres.
 
@@ -41,5 +41,5 @@ I dev eller med en eksisterende, ufarlig exception:
 
 1. Bekreft at exceptionen vises på riktig browseridentitet.
 2. Bekreft at sourcemap/deobfuscation ikke eksponerer payload eller identifikatorer.
-3. Bekreft at APM-/Feiloversikt-lenkene beholder valgt tidsrom.
+3. Bekreft at lenken til NAIS Issues beholder valgt flate, miljø og tidsrom.
 4. Kjør privacy-canary for rå URL, user context, console capture og session replay før en flate markeres dekket.

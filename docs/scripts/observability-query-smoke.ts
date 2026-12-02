@@ -18,7 +18,10 @@ import {
 	podTerminationInPeriodQuery,
 	readyRatioByServiceQuery,
 	selectedReadyRatioQuery,
+	serviceLogsLink,
 } from "../.vitepress/grafana/control-room.ts";
+import { browserErrorsByServiceQuery } from "../.vitepress/grafana/control-room-logql.ts";
+import { serviceEventLogLink, serviceRawEventLink } from "../.vitepress/grafana/control-room-events.ts";
 import {
 	browserByTypeQuery,
 	browserErrorGroupDataLink,
@@ -56,6 +59,7 @@ const safeTrace = "1234567890abcdef1234567890abcdef";
 const secondTrace = "abcdef1234567890abcdef1234567890";
 const diagnosticTrace = "aaaaaaaa11111111bbbbbbbb22222222";
 const diagnosticService = "dialogmote-frontend";
+const planService = "syfo-oppfolgingsplan-frontend";
 const diagnosticFixtures = [
 	{
 		upstream: "dinesykmeldte-backend",
@@ -209,6 +213,10 @@ const fixtures: Fixture[] = [
 	{ labels: { detected_level: "warn" }, line: "api_request_rejected" },
 	{ fields: { x_isFrontend: true } },
 	{ labels: { x_isFrontend: "true" } },
+	{
+		labels: { kind: "log", detected_level: "warn" },
+		fields: { event_type: "api_request_rejected" },
+	},
 	{ labels: { k8s_container_name: "cloudsql-proxy" } },
 	{ labels: { k8s_cluster_name: "dev" } },
 	{ labels: { service_namespace: "another-team" } },
@@ -234,7 +242,8 @@ const renderQuery = (query: string, app = service) =>
 		.replaceAll("${app:regex}", app)
 		.replaceAll("${runtime_environment:regex}", "prod")
 		.replaceAll("${browser_app:regex}", "dialogmote-frontend")
-		.replaceAll("${service:raw}", service)
+		.replaceAll("${service:raw}", app)
+		.replaceAll("${service:doublequote}", JSON.stringify(app))
 		.replaceAll("$__auto", "1h")
 		.replaceAll("$__range", "1h");
 
@@ -255,6 +264,12 @@ async function waitForLoki(url: string) {
 
 async function checkLogQueries(url: string) {
 	const now = Date.now();
+	const planEventTime = BigInt(now - 60000) * 1000000n;
+	const planStream = {
+		...runtimeLabels,
+		service_name: planService,
+		k8s_container_name: undefined,
+	};
 	const push = await fetch(`${url}/loki/api/v1/push`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
@@ -398,11 +413,69 @@ async function checkLogQueries(url: string) {
 					]),
 				},
 				{
-					stream: { kind: "exception", service_name: "dialogmote-frontend" },
+					// Same service, cluster, namespace and severity as runtime. Only kind
+					// identifies this Faro source; its app_environment is inside logfmt.
+					stream: {
+						...runtimeLabels,
+						k8s_container_name: undefined,
+						kind: "exception",
+						service_name: diagnosticService,
+					},
 					values: browserFixtures.map((line, index) => [
 						String(BigInt(now - 120000) * 1000000n + BigInt(index)),
 						line,
 					]),
+				},
+				...[
+					{ service_name: diagnosticService, kind: "log" },
+					{ service_name: service, kind: "exception" },
+				].map((labels) => ({
+					stream: { ...runtimeLabels, ...labels, k8s_container_name: undefined },
+					values: [[String(BigInt(now - 90000) * 1000000n), browserFixtures[0]]],
+				})),
+				{
+					stream: planStream,
+					values: [
+						[
+							String(planEventTime),
+							JSON.stringify({
+								event_type: "oppfolgingsplan_utkast_save_failed",
+								upstream_status: 503,
+								trace_id: safeTrace,
+								message: "Synthetic private detail alice@example.com",
+							}),
+							{ k8s_container_name: planService, k8s_pod_name: "plan-pod" },
+						],
+						[String(planEventTime + 1n), "Synthetic unstructured failure"],
+						[String(planEventTime + 2n), "Synthetic second failure"],
+					],
+				},
+				{
+					stream: { ...planStream, kind: "exception" },
+					values: Array.from({ length: 73 }, (_, index) => [
+						String(planEventTime + BigInt(index)),
+						`${browserFixtures[0]} value="Script error."`,
+					]),
+				},
+				{
+					stream: { ...planStream, detected_level: "info" },
+					values: [
+						{ msg: "Plan read" },
+						{ err: { message: "Connection lost" } },
+						{ exception: { message: "Retry scheduled" } },
+						{ state: "healthy" },
+						{ x_isFrontend: true, message: "Forwarded from browser" },
+					].map((body, index) => [
+						String(planEventTime - 1000000000n + BigInt(index)),
+						JSON.stringify(body),
+						{ k8s_pod_name: "other-pod" },
+					]),
+				},
+				{
+					stream: { ...planStream, detected_level: "warn" },
+					values: [
+						[String(planEventTime - 2000000000n), "Plain text\nwith newline", { k8s_pod_name: "plan-pod" }],
+					],
 				},
 			],
 		}),
@@ -438,7 +511,9 @@ async function checkLogQueries(url: string) {
 			};
 		}
 	>;
-	for (const [id, shortCount] of [["panel-32", 18]] as const) {
+	const panelQuery = (id: number) =>
+		controlPanels[`panel-${id}`].spec.data.spec.queries[0].spec.query.spec.expr;
+	for (const [id, shortCount] of [["panel-32", 21]] as const) {
 		const query =
 			controlPanels[id].spec.data.spec.queries[0].spec.query.spec.expr;
 		const total = (rows: Vector[]) =>
@@ -573,9 +648,7 @@ async function checkLogQueries(url: string) {
 		"Do not repeat an identical exception and cause type",
 	);
 	assert.equal(
-		details.filter(
-			(line) => line === "Ingen tekniske felt oppgitt – se rålogger",
-		).length,
+		details.filter((line) => line === "Ingen diagnosefelt").length,
 		2,
 	);
 	await checkRowLinks(
@@ -604,6 +677,91 @@ async function checkLogQueries(url: string) {
 				"https://grafana.test",
 			).searchParams.get("panes")!,
 		).A;
+	const rowLink = (link: string, stream: Record<string, string>) => link.replace(
+		/\$\{__data.fields\["([^"]+)"\]\}/g,
+		(_, field: string) => {
+			assert.ok(stream[field], `Required event link field ${field}`);
+			return encodeURIComponent(stream[field]);
+		},
+	);
+	for (const { stream, values } of samples) {
+		const link = rowLink(serviceEventLogLink("${runtime_environment:raw}"), stream);
+		const expr = decodeLink(link).queries[0].expr;
+		const match: Stream[] = await request(expr, diagnosticService, true);
+		assert.deepEqual(match.flatMap(({ values }) => values), [
+			[values[0][0], "Synthetic private payload alice@example.com 12345678901"],
+		], "A bookmarked error group opens the selected log message");
+	}
+	const serverEvents: Stream[] = await request(
+		panelQuery(44), planService, true,
+	);
+	const rawPanelQuery = (params: URLSearchParams) =>
+		panelQuery(45).replace(/\$\{(\w+):doublequote\}/g, (_, name: string) =>
+			JSON.stringify(params.get(`var-${name}`) ?? ""),
+		);
+	const selectedLogs = async (href: string) => {
+		const params = new URL(href, "https://grafana.test").searchParams;
+		const query = panelQuery(46).replaceAll(
+			"${server_log_source:doublequote}", JSON.stringify(params.get("var-server_log_source") ?? ""),
+		);
+		const rows: Stream[] = await request(query, params.get("var-service")!, true);
+		return rows.flatMap(({ values }) => values.map(([, line]) => line)).sort();
+	};
+	const planPodLogs = ["Plain text\nwith newline", "Synthetic private detail alice@example.com"];
+	const otherPodLogs = ["Plan read", "Connection lost", "Retry scheduled", '{"state":"healthy"}'];
+	const allPlanLogs = [
+		...planPodLogs, ...otherPodLogs, "Synthetic unstructured failure", "Synthetic second failure",
+	];
+	assert.deepEqual(await selectedLogs(serviceLogsLink(planService)), allPlanLogs.sort());
+	assert.deepEqual(await selectedLogs(serviceLogsLink(planService, "plan-pod")), planPodLogs.sort());
+	assert.deepEqual(await selectedLogs(serviceLogsLink(planService, "other-pod")), otherPodLogs.sort());
+	assert.deepEqual(await selectedLogs(serviceLogsLink(planService, "")), []);
+	assert.deepEqual(await selectedLogs(`/?var-service=${planService}`), []);
+	assert.equal(serverEvents.length, 3, "One row per server error");
+	assert.doesNotMatch(
+		JSON.stringify(serverEvents), /Script error|alice@example|Synthetic/,
+	);
+	for (const { stream, values } of serverEvents) {
+		assert.equal(values.length, 1);
+		const [eventTime, summary] = values[0];
+		assert.equal(stream.event_nanos, eventTime);
+		const known = stream.event_container === planService;
+		assert.equal(summary, known
+			? "Kunne ikke lagre utkastet · HTTP 503"
+			: "Feil uten oppgitt hendelsestype");
+		assert.equal(stream.safe_trace_id || "", known ? safeTrace : "");
+		assert.equal(stream.trace_action || "", known ? "Åpne spor" : "");
+		const messagePane = decodeLink(rowLink(serviceEventLogLink(), stream));
+		const rawUrl = new URL(rowLink(serviceRawEventLink(), stream), "https://grafana.test");
+		assert.equal(rawUrl.searchParams.get("viewPanel"), "panel-45");
+		const logViews = [
+			{ view: "message", query: messagePane.queries[0].expr, range: messagePane.range },
+			{
+				view: "raw", query: rawPanelQuery(rawUrl.searchParams),
+				range: { from: rawUrl.searchParams.get("from"), to: rawUrl.searchParams.get("to") },
+			},
+		];
+		for (const { view, query, range } of logViews) {
+			const eventMillis = Number(BigInt(eventTime) / 1000000n);
+			assert.ok(Number(range.from) <= eventMillis);
+			assert.ok(Number(range.to) > eventMillis);
+			const clicked: Stream[] = await request(query, planService, true);
+			const matches = clicked.flatMap(({ values }) => values);
+			assert.equal(matches.length, 1, "Exclude other events in the same millisecond");
+			assert.equal(matches[0][0], eventTime);
+			if (known) {
+				const message = view === "raw"
+					? JSON.parse(matches[0][1]).message
+					: matches[0][1];
+				assert.equal(message, "Synthetic private detail alice@example.com");
+			} else {
+				assert.match(matches[0][1], /^Synthetic (unstructured|second) failure$/);
+			}
+		}
+		rawUrl.searchParams.delete("var-raw_event_nanos");
+		assert.deepEqual(await request(rawPanelQuery(rawUrl.searchParams), planService, true), [],
+			"Missing timestamp must not open a service-wide raw log");
+	}
 	const tracePane = decodeLink(runtimeTraceLogsDataLink(diagnosticTrace));
 	const correlated: Stream[] = await request(
 		tracePane.queries[0].expr,
@@ -916,6 +1074,29 @@ async function checkLogQueries(url: string) {
 			browserByTypeQuery.replaceAll("${browser_environment:raw}", environment),
 		);
 	assert.equal(total(await browser("prod-gcp")), 2);
+	const fleetBrowser: Vector[] = await request(browserErrorsByServiceQuery);
+	const selectedBrowserErrorCountQuery = panelQuery(40);
+	assert.deepEqual(
+		Object.fromEntries(
+			fleetBrowser.map(({ metric, value }) => [metric.service_name, value[1]]),
+		),
+		{ [diagnosticService]: "2", [planService]: "73" },
+		"Fleet counts only verified prod exceptions for configured browser identities",
+	);
+	assert.equal(
+		total(await request(selectedBrowserErrorCountQuery, diagnosticService)),
+		total(await browser("prod-gcp")),
+		"The selected browser count and its prod drilldown cover the same events",
+	);
+	assert.deepEqual(
+		await request(selectedBrowserErrorCountQuery, service), [],
+		"A runtime name without a configured browser identity cannot claim Faro data",
+	);
+	assert.equal(total(await request(selectedBrowserErrorCountQuery, planService)), 73);
+	assert.equal(total(await request(panelQuery(15), planService)), 3);
+	assert.equal(total(await request(runtimeByServiceQuery, planService)), 3,
+		"Server counts exclude all 73 Faro exceptions but retain log lines with no container or pod",
+	);
 	assert.equal(total(await browser("dev-gcp")), 1);
 	assert.equal(total(await browser("ukjent")), 4);
 	const browserRows = await browser("prod-gcp|dev-gcp|ukjent");

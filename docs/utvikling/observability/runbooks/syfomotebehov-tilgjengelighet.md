@@ -20,7 +20,7 @@ Dette er diagnostikk for kandidaten til avbrytende varsling (`pager`) i [syfomot
 1. Velg `syfomotebehov` som detaljtjeneste.
 2. Les request-rate, OTel-feilstatus og P95 i samme tidsrom.
 3. Se begge relevante reiser: Møtebehov og Dialogmøte. Runtimeutilgjengelighet er en pagerkandidat først når forventet arbeid eller brukerflyt faktisk kan rammes.
-4. Åpne APM, Feiloversikt og avgrensede logger fra panelet.
+4. Følg **Omstarter** i tjenesteraden til poddenes avslutningsårsaker. Velg podnavnet for poddens logger, eller **Feilmarkerte kall** i tjenesteraden for spor.
 5. Kontroller pågående rollout i NAIS Console. Pod-alder er ikke verifisert deploytid.
 
 ## Tiltak

@@ -22,6 +22,8 @@ import {
 } from "./error-drilldown.ts";
 import { ERROR_DETAILS_UID, runtimeLogsDataLink } from "./runtime-links.ts";
 
+import { eventLocator, eventWindowLabels, serviceEventLogLink } from "./runtime-event-log.ts";
+
 const variable = (name: string) => grafanaVariable(`${name}:doublequote`);
 
 // Retain exact parity with the original group, including legacy fallbacks.
@@ -58,9 +60,11 @@ export const selectedErrorGroupQuery = (withTrace = false) => {
 export const recentErrorSamplesQuery = `${selectedErrorGroupQuery()}
 ${runtimeErrorDetailsLabels}
 ${runtimeContextLabels}
-| label_format action=\`Logger rundt hendelsen\`
+${eventLocator}
+${eventWindowLabels}
+| label_format action=\`Les loggmelding\`, more_logs=\`Flere loggvalg\`
 | line_format \`{{ .error_details }}\`
-| keep service_name, container_display, error_type_display, error_code_display, operation_display, error_level, error_details, context_from, context_to, action`;
+| keep service_name, container_display, error_type_display, error_code_display, operation_display, error_level, error_details, context_from, context_to, event_nanos, event_from, event_to, event_pod, event_container, action, more_logs`;
 
 export const selectedErrorTracesQuery = `${selectedErrorGroupQuery(true)}
 ${runtimeErrorDetailsLabels}
@@ -80,6 +84,7 @@ const samplePanel = () => {
 		"error_level",
 		"error_code_display",
 		"operation_display",
+		"event_nanos", "event_from", "event_to", "event_pod", "event_container",
 		"context_from",
 		"context_to",
 	];
@@ -89,7 +94,7 @@ const samplePanel = () => {
 			id: 2,
 			title: "Konkrete hendelser · med og uten trace",
 			description:
-				"De 50 nyeste treffene i akkurat denne feilgruppen. Logger rundt hendelsen åpner alle nivåer for tjenesten i et fire minutters vindu. Det kan også inneholde andre samtidige forløp; en trace-ID gir sikrere korrelasjon.",
+				"De 50 nyeste treffene i feilgruppen. Les loggmelding viser teksten fra valgt miljø, tjeneste, pod, container og nanosekund. Flere linjer fra samme kilde på samme nanosekund vises sammen. Flere loggvalg åpner hele feilgruppen eller alle tjenestens logger fra to minutter før til to minutter etter treffet.",
 			links: [],
 			data: queryGroup(query, [
 				{
@@ -111,12 +116,13 @@ const samplePanel = () => {
 						options: {
 							excludeByName: {},
 							includeByName: {},
-							indexByName: { Time: 0, container_display: 1, error_details: 2, action: 3 },
+							indexByName: { Time: 0, container_display: 1, error_details: 2, action: 3, more_logs: 4 },
 							renameByName: {
 								Time: "Tidspunkt",
 								container_display: "Container",
 								error_details: "Tekniske felt",
-								action: "Undersøk",
+								action: "Loggmelding",
+								more_logs: "Mer",
 							},
 						},
 					},
@@ -153,13 +159,20 @@ const samplePanel = () => {
 							{
 								matcher: { id: "byName", options: "action" },
 								properties: [
-									{ id: "custom.width", value: 290 },
+									{ id: "custom.width", value: 160 },
 									{ id: "custom.cellOptions", value: { type: "data-links" } },
+									{ id: "links", value: [dataLink("Les loggmelding", serviceEventLogLink(grafanaVariable("runtime_environment:raw")))] },
+								],
+							},
+							{
+								matcher: { id: "byName", options: "more_logs" },
+								properties: [
+									{ id: "custom.width", value: 155 },
 									{
 										id: "links",
 										value: [
 											dataLink(
-												"Logger rundt hendelsen",
+												"Tjenestelogger ±2 min",
 												runtimeEventContextDataLink(),
 											),
 											dataLink(
@@ -207,7 +220,7 @@ export const buildErrorDetailsDashboard = (): GrafanaDashboardResource => {
 	const traces = tracedErrorsPanel();
 	traces.spec.title = "Forløp med trace · bare denne feilgruppen";
 	traces.spec.description =
-		"Velg Logger med samme trace for alle nivåer og relevante tjenester med samme trace-ID i det valgte tidsrommet. Åpne trace krever at sporet er samplet, eksportert og fortsatt lagret. Hvis ingen trace finnes, bruk Logger rundt hendelsen over.";
+		"Velg Logger med samme trace for alle nivåer og relevante tjenester med samme trace-ID i det valgte tidsrommet. Åpne trace krever at sporet er samplet, eksportert og fortsatt lagret. Hvis ingen trace finnes, velg Flere loggvalg og Tjenestelogger ±2 min på hendelsen over.";
 	traces.spec.data.spec.queries[0].spec.query.spec.expr =
 		selectedErrorTracesQuery;
 	const selectorVariables = runtimeVariables().map((item) =>

@@ -35,6 +35,7 @@ import {
 	runtimeLogsDataLink,
 } from "./runtime-links.ts";
 import {
+	browserEnvironmentPipeline,
 	runtimeErrorPipeline,
 	runtimeRejectionPipeline,
 } from "./runtime-logql.ts";
@@ -161,7 +162,7 @@ ${runtimeErrorPipeline}
 [$__auto])))`;
 
 const runtimeSignatureParser = `| json event_type, event, error_code, code, feilkode, runtime_type="type", status, operation, top_exception_type="exception_type", nested_exception_type="exception.type", top_error_type="error_type", nested_error_type="error.type", top_err_type="err_type", nested_err_type="err.type"`;
-const runtimeTraceParser = `| json event_type, event, error_code, code, feilkode, runtime_type="type", status, operation, upstream, upstream_status, trace_id, top_exception_type="exception_type", nested_exception_type="exception.type", top_error_type="error_type", nested_error_type="error.type", top_err_type="err_type", nested_err_type="err.type"`;
+export const runtimeTraceParser = `| json event_type, event, error_code, code, feilkode, runtime_type="type", status, operation, upstream, upstream_status, trace_id, top_exception_type="exception_type", nested_exception_type="exception.type", top_error_type="error_type", nested_error_type="error.type", top_err_type="err_type", nested_err_type="err.type"`;
 
 export const safeEventTypePattern = runtimeErrorIngestionEventTypePattern;
 export const safeGenericErrorTypePattern =
@@ -236,7 +237,7 @@ ${safeLabel("safe_operation", "operation", runtimeErrorIngestionOperationPattern
 | label_format contract_state=\`{{ if .safe_event_type }}canonical{{ else if .event_type }}rejected{{ else if or .safe_event .safe_top_exception_type .safe_nested_exception_type .safe_top_error_type .safe_nested_error_type .safe_top_err_type .safe_nested_err_type .safe_runtime_error_type }}legacy_type{{ else if or .event .top_exception_type .nested_exception_type .top_error_type .nested_error_type .top_err_type .nested_err_type .runtime_type }}rejected{{ else }}missing{{ end }}\`
 | label_format contract_state_display=\`{{ if eq .contract_state "canonical" }}Kanonisk feiltype{{ else if eq .contract_state "legacy_type" }}Eldre typefelt{{ else if eq .contract_state "rejected" }}Avvist format{{ else }}Ikke oppgitt av appen{{ end }}\``;
 
-const runtimeTraceLabels = `${runtimeSignatureLabels}
+export const runtimeTraceLabels = `${runtimeSignatureLabels}
 ${safeLabel("safe_upstream", "upstream", safeUpstreamPattern)}
 ${safeLabel(
 	"safe_upstream_status",
@@ -247,11 +248,7 @@ ${safeLabel("safe_trace_id", "trace_id", safeTraceIdPattern)}
 | label_format upstream_status_display=\`{{ if .safe_upstream_status }}{{ .safe_upstream_status }}{{ else }}—{{ end }}\`
 | label_format error_context=\`{{ .operation_display }}\``;
 
-const browserTypePipeline = `| logfmt type, app_namespace, app_environment
-| label_format browser_parse_error=\`{{ .__error__ }}\`
-| drop __error__, __error_details__
-| app_namespace="" or app_namespace="team-esyfo"
-| label_format browser_environment=\`{{ if and (eq .browser_parse_error "") (eq .app_namespace "team-esyfo") (or (eq .app_environment "prod-gcp") (eq .app_environment "dev-gcp")) }}{{ .app_environment }}{{ else }}ukjent{{ end }}\`
+const browserTypePipeline = `${browserEnvironmentPipeline}
 | label_format browser_environment_display=\`{{ if eq .browser_environment "prod-gcp" }}Produksjon{{ else if eq .browser_environment "dev-gcp" }}Test{{ else }}Ukjent{{ end }}\`
 | label_format browser_apm_path=\`/a/nais-apm-app/services/team-esyfo/{{ .service_name }}?tab=frontend{{ if eq .browser_environment "prod-gcp" }}&environment=prod{{ else if eq .browser_environment "dev-gcp" }}&environment=dev{{ end }}\`
 ${safeLabel("safe_browser_type", "type", safeBrowserTypePattern)}
@@ -324,14 +321,14 @@ ${runtimeDetailsLabel}
 | keep service_name, error_type_display, error_code_display, error_context, upstream_status_display, safe_trace_id, error_details
 | drop __error__, __error_details__`;
 
-export const traceDataLink = (traceId: string) => {
+export const traceDataLink = (traceId: string, datasource = TEMPO_DATASOURCE_VARIABLE) => {
 	const panes = {
 		A: {
-			datasource: TEMPO_DATASOURCE_VARIABLE,
+			datasource,
 			queries: [
 				{
 					refId: "A",
-					datasource: { type: "tempo", uid: TEMPO_DATASOURCE_VARIABLE },
+					datasource: { type: "tempo", uid: datasource },
 					// A raw trace ID in the TraceQL editor uses Tempo's direct trace lookup.
 					queryType: "traceql",
 					query: traceId,

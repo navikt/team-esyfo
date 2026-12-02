@@ -1,10 +1,12 @@
 import { withSourceVersion } from "./source-version.ts";
 import {
+	BROWSER_RUNBOOK_URL,
 	BUDSTIKKA_RUNBOOK_URL,
 	CONTROL_ROOM_GUIDE_URL,
 	controlRoomApplicationOptions,
 	controlRoomApplicationRegex,
 	controlRoomApplications,
+	controlRoomBrowserSurfaces,
 	controlRoomServerApplications,
 	DESERIALIZATION_RUNBOOK_URL,
 	lifecycleLabel,
@@ -25,10 +27,24 @@ import {
 } from "./dashboard-kit.ts";
 import {
 	apmDataLink,
-	runtimeErrorLogsDataLink,
+	errorTraceDataLink,
 	runtimeLogsDataLink,
-	runtimePodLogsDataLink,
 } from "./runtime-links.ts";
+import {
+	browserErrorsByServiceQuery,
+	selectedBrowserErrorCountQuery,
+} from "./control-room-logql.ts";
+import {
+	serviceErrorEventsPanel,
+	serviceRawEventPanel,
+	serviceRawEventVariables,
+} from "./control-room-events.ts";
+import {
+	hiddenLogVariable,
+	serviceLogScope,
+	serviceLogScopePattern,
+	serviceLogsPanel,
+} from "./control-room-logs.ts";
 import { runtimeErrorPipeline } from "./runtime-logql.ts";
 
 export { apmDataLink, runtimeLogsDataLink } from "./runtime-links.ts";
@@ -42,7 +58,8 @@ const TO = grafanaVariable("__to");
 const FLEET_SERVICE_REGEX = controlRoomApplicationRegex;
 const SERVICE_VARIABLE = grafanaVariable("service:raw");
 const ROW_VALUE = grafanaVariable("__value.raw");
-const FIELD_SERVICE = grafanaVariable("__field.labels.service_name");
+const ROW_SERVICE = grafanaVariable('__data.fields["service_name"]');
+const BROWSER_LINK = grafanaVariable('__data.fields["browser_link"]');
 
 export const SPAN_CALLS_METRIC = "traces_spanmetrics_calls_total";
 export const SPAN_LATENCY_METRIC = "traces_spanmetrics_latency_bucket";
@@ -61,6 +78,26 @@ export const KAFKA_CONSUMER_GROUP_TOPIC_LAG_METRIC =
 export const DESERIALIZATION_ERROR_METRIC =
 	"syfo_oppfolgingsplan_backend_sykmelding_deserialization_error_total";
 export const TEXAS_ERRORS_METRIC = "texas_handler_errors_total";
+
+const configuredBrowserSurfaces = controlRoomBrowserSurfaces.filter(
+	({ currentImplementation }) => currentImplementation.state === "configured",
+);
+
+// Include a row even when Faro returns no series. The three negative values are
+// inventory states; only Loki supplies an observed event count (zero or higher).
+export const browserScopeByServiceQuery = controlRoomApplications
+	.map(({ id, runtime }) => {
+		const surface = controlRoomBrowserSurfaces.find(
+			({ runtimeRef }) => runtimeRef === id,
+		);
+		const configured = surface?.currentImplementation.state === "configured";
+		const state = configured ? -1 : surface ? -2 : -3;
+		const href = configured
+			? apmDataLink(surface.browserIdentity.serviceName, "prod", "issues")
+			: BROWSER_RUNBOOK_URL;
+		return `label_replace(label_replace(vector(${state}), "service_name", "${runtime.name}", "", ".*"), "browser_link", "${href}", "", ".*")`;
+	})
+	.join(" or ");
 
 const expectedApplicationVector = (
 	applications: typeof controlRoomApplications,
@@ -259,20 +296,28 @@ export const dinesykmeldteOutcomeRateQuery = `${dinesykmeldteTrafficRateQuery} o
 export const errorDashboardDataLink = (service: string) =>
 	`/d/team-esyfo-feiloversikt/team-esyfo-feiloversikt?orgId=1&from=${FROM}&to=${TO}&var-runtime_environment=prod&var-app=${service}`;
 
-export const serviceInvestigationDataLink = (service: string) =>
-	`/d/${CONTROL_ROOM_UID}?orgId=1&from=${FROM}&to=${TO}&dtab=${encodeURIComponent(SERVICE_TAB_TITLE.replaceAll(" ", "-"))}&var-service=${service}`;
+export const serviceInvestigationDataLink = (
+	service: string,
+	panel?: 36 | 37 | 44 | 46,
+) =>
+	`/d/${CONTROL_ROOM_UID}?orgId=1&from=${FROM}&to=${TO}&dtab=${encodeURIComponent(SERVICE_TAB_TITLE.replaceAll(" ", "-"))}&var-service=${service}${panel ? `&viewPanel=panel-${panel}` : ""}`;
 
-const serviceDataLinks = (service: string) => [
-	dataLink("APM og tracing", apmDataLink(service)),
-	dataLink("Feiloversikt", errorDashboardDataLink(service)),
-	dataLink("Feillogger", runtimeErrorLogsDataLink(service)),
-	dataLink("Logger", runtimeLogsDataLink(service)),
-	dataLink("Minne og ressurser", apmDataLink(service, "prod", "backend")),
-	dataLink("Runbook", RUNTIME_RUNBOOK_URL),
+export const serviceLogsLink = (service: string, pod?: string) =>
+	`${serviceInvestigationDataLink(service, 46)}&var-${serviceLogScope}=${pod === undefined ? "Alle%20podder" : `Pod%20${pod}`}`;
+
+const servicePanelLink = (
+	title: string,
+	service: string,
+	panel?: 36 | 37 | 44,
+) => ({
+	...dataLink(title, serviceInvestigationDataLink(service, panel)),
+	targetBlank: false,
+});
+
+const traceLinks = (service: string) => [
+	dataLink("Spor i NAIS APM", apmDataLink(service, "prod", "traces")),
 ];
-
-const diagnosticLinks = (service: string, runbook: string, issue: string) => [
-	...serviceDataLinks(service),
+const diagnosticLinks = (runbook: string, issue: string) => [
 	dataLink("Tjenestens runbook", runbook),
 	dataLink("Målegrunnlag", issue),
 ];
@@ -367,6 +412,7 @@ const statPanel = ({
 	decimals,
 	links = [],
 	mappings = [],
+	dataLinks = [],
 	noValue = "Ukjent",
 }: {
 	id: number;
@@ -379,6 +425,7 @@ const statPanel = ({
 	decimals?: number;
 	links?: PanelLink[];
 	mappings?: ValueMapping[];
+	dataLinks?: PanelLink[];
 	noValue?: string;
 }) => ({
 	kind: "Panel",
@@ -395,6 +442,7 @@ const statPanel = ({
 				fieldConfig: {
 					defaults: {
 						...(decimals === undefined ? {} : { decimals }),
+						...(dataLinks.length ? { links: dataLinks } : {}),
 						...(mappings.length === 0 ? {} : { mappings }),
 						noValue,
 						thresholds: { mode: "absolute", steps: thresholds },
@@ -484,7 +532,7 @@ const timeSeriesPanel = ({
 							stacking: { group: "A", mode: "none" },
 							thresholdsStyle: { mode: "off" },
 						},
-						links: fieldLinks ?? serviceDataLinks(FIELD_SERVICE),
+						...(fieldLinks?.length ? { links: fieldLinks } : {}),
 						noValue: "Ukjent",
 						thresholds: { mode: "absolute", steps: thresholds },
 						unit,
@@ -517,7 +565,8 @@ const fleetTablePanel = () => {
 		service_name: "Tjeneste",
 		"Value #Requests": "Kall",
 		"Value #OTel-feil": "Feilmarkerte kall",
-		Loggfeil: "Loggfeil",
+		Serverloggfeil: "Serverloggfeil",
+		Nettleserfeil: "Nettleserfeil",
 		"Value #Restarts": "Omstarter",
 		"Value #Klare replikaer": "Klare replikaer",
 		"Value #Telemetry": "HTTP-målinger",
@@ -534,12 +583,13 @@ const fleetTablePanel = () => {
 			],
 		],
 		[
-			"Loggfeil",
+			"Serverloggfeil",
 			[
 				{ color: "gray", value: 0 },
 				{ color: "red", value: 1 },
 			],
 		],
+		["Nettleserfeil", deviationThresholds],
 		[
 			"Value #Restarts",
 			[
@@ -575,6 +625,14 @@ const fleetTablePanel = () => {
 						"table",
 					),
 					lokiQuery("Runtimefeil", runtimeErrorsByServiceQuery),
+					lokiQuery("Faro", browserErrorsByServiceQuery),
+					prometheusQuery(
+						"Nettleserdekning",
+						browserScopeByServiceQuery,
+						"instant",
+						"",
+						"table",
+					),
 					prometheusQuery(
 						"Restarts",
 						restartsByServiceQuery,
@@ -604,8 +662,24 @@ const fleetTablePanel = () => {
 									include: ["Value #Runtimefeil"],
 									reducer: "lastNotNull",
 								},
-								alias: fields.Loggfeil,
+								alias: fields.Serverloggfeil,
 								replaceFields: false,
+							},
+						},
+					},
+					{
+						kind: "Transformation",
+						group: "calculateField",
+						spec: {
+							options: {
+								mode: "reduceRow",
+								timeSeries: false,
+								replaceFields: false,
+								reduce: {
+									include: ["Value #Nettleserdekning", "Value #Faro"],
+									reducer: "max",
+								},
+								alias: fields.Nettleserfeil,
 							},
 						},
 					},
@@ -616,6 +690,8 @@ const fleetTablePanel = () => {
 							options: {
 								excludeByName: {
 									"Value #Runtimefeil": true,
+									"Value #Faro": true,
+									"Value #Nettleserdekning": true,
 									Time: true,
 									__control_room_scope: true,
 									criticality: true,
@@ -633,7 +709,7 @@ const fleetTablePanel = () => {
 				],
 			),
 			description:
-				"Alle operative produksjonstjenester fra inventaret, også når målinger mangler. Kall, logghendelser og omstarter gjelder valgt tidsrom. Replikaer og HTTP-målinger er tilstand ved periodens slutt. HTTP-målinger viser tilstedeværelse av måleserier, ikke siste kall. Ingen nyere data kan skyldes lite trafikk eller manglende innsamling; det påviser ikke en feil. Bakgrunnstjenester har ikke HTTP-kontrakt. Manglende tall er ukjent, ikke null. Tellere vises avrundet; Prometheus-estimater er ikke en eksakt hendelseslogg. Klikk tjenesten for APM, tracing, feilgrupper eller logger.",
+				"Alle operative produksjonstjenester fra inventaret, også når målinger mangler. Kall, logghendelser og omstarter gjelder valgt tidsrom. Replikaer og HTTP-målinger er tilstand ved periodens slutt. HTTP-målinger viser tilstedeværelse av måleserier, ikke siste kall. Ingen nyere data kan skyldes lite trafikk eller manglende innsamling; det påviser ikke en feil. Bakgrunnstjenester har ikke HTTP-kontrakt. Manglende tall er ukjent, ikke null. Tellere vises avrundet; Prometheus-estimater er ikke en eksakt hendelseslogg. Tjenestenavnet åpner driftsbildet. Klikk et tall for serverhendelser, nettleserens feilgrupper, spor eller avslutningsårsaker. Nettleserfeil teller Faro-unntak med bekreftet produksjonsmiljø. NAIS Issues grupperer disse og kan også vise serverfeil. Ingen treff gjelder søket i valgt tidsrom. Ved en spørringsfeil er signalet ukjent.",
 			id: 10,
 			links: [dataLink("HTTP/runtime-runbook", RUNTIME_RUNBOOK_URL)],
 			title: "Tjenester i produksjon",
@@ -661,15 +737,73 @@ const fleetTablePanel = () => {
 								properties: [
 									{
 										id: "links",
+										value: [servicePanelLink("Undersøk tjenesten", ROW_VALUE)],
+									},
+								],
+							},
+							{
+								matcher: { id: "byName", options: "browser_link" },
+								properties: [{ id: "custom.hideFrom.viz", value: true }],
+							},
+							{
+								matcher: { id: "byName", options: fields.Serverloggfeil },
+								properties: [
+									{ id: "noValue", value: "Ingen treff" },
+									{
+										id: "links",
+										value: [
+											servicePanelLink("Vis serverhendelser", ROW_SERVICE, 44),
+										],
+									},
+								],
+							},
+							{
+								matcher: { id: "byName", options: fields.Nettleserfeil },
+								properties: [
+									{
+										id: "mappings",
 										value: [
 											{
-												...dataLink(
-													"Undersøk tjenesten",
-													serviceInvestigationDataLink(ROW_VALUE),
-												),
-												targetBlank: false,
+												type: "value",
+												options: {
+													"-1": { text: "Ingen treff", color: "gray" },
+													"-2": { text: "Mangler måling", color: "gray" },
+													"-3": { text: "Ingen flate", color: "gray" },
+												},
 											},
-											...serviceDataLinks(ROW_VALUE),
+										],
+									},
+									{
+										id: "links",
+										value: [dataLink("Undersøk nettleserfeil", BROWSER_LINK)],
+									},
+								],
+							},
+							{
+								matcher: { id: "byName", options: fields["Value #OTel-feil"] },
+								properties: [
+									{
+										id: "links",
+										value: [
+											dataLink(
+												"Feilmarkerte serverspor",
+												errorTraceDataLink(ROW_SERVICE),
+											),
+										],
+									},
+								],
+							},
+							{
+								matcher: { id: "byName", options: fields["Value #Restarts"] },
+								properties: [
+									{
+										id: "links",
+										value: [
+											servicePanelLink(
+												"Vis podder og avslutningsårsaker",
+												ROW_SERVICE,
+												36,
+											),
 										],
 									},
 								],
@@ -716,6 +850,16 @@ const fleetTablePanel = () => {
 									options: fields["Value #Klare replikaer"],
 								},
 								properties: [
+									{
+										id: "links",
+										value: [
+											servicePanelLink(
+												"Vis replikaer over tid",
+												ROW_SERVICE,
+												37,
+											),
+										],
+									},
 									{ id: "unit", value: "percent" },
 									{
 										id: "mappings",
@@ -753,7 +897,7 @@ const fleetTablePanel = () => {
 						enablePagination: false,
 						showHeader: true,
 						sortBy: [
-							{ desc: true, displayName: fields.Loggfeil },
+							{ desc: true, displayName: fields.Serverloggfeil },
 							{ desc: false, displayName: "Klare replikaer" },
 							{ desc: true, displayName: fields["Value #OTel-feil"] },
 							{ desc: true, displayName: fields["Value #Restarts"] },
@@ -772,8 +916,13 @@ const podDiagnosticsPanel = () => ({
 		id: 36,
 		title: "Omstarter og registrerte avslutningsårsaker",
 		description:
-			"Estimerte restarts i valgt tidsrom, også fra erstattede podder. Registrerte årsaker er historiske observasjoner, ikke årsak til alle restarts eller nødvendigvis siste avslutning. Siste avslutning og exit-kode kommer fra den sist registrerte avslutningen; tidsstatus markerer om den er eldre enn valgt tidsrom. 137 alene beviser ikke OOM; bruk OOMKilled og minnemålinger. Ukjent betyr at målingen mangler. Klikk podnavnet for podlogger i valgt tidsrom.",
-		links: serviceDataLinks(SERVICE_VARIABLE),
+			"Estimerte restarts i valgt tidsrom, også fra erstattede podder. Registrerte årsaker er historiske observasjoner, ikke årsak til alle restarts eller nødvendigvis siste avslutning. Siste avslutning og exit-kode kommer fra den sist registrerte avslutningen; tidsstatus markerer om den er eldre enn valgt tidsrom. 137 alene beviser ikke OOM; bruk OOMKilled og minnemålinger. Ukjent betyr at målingen mangler. Klikk podnavnet for podlogger i valgt tidsrom. I NAIS Backend åpner du Runtime — process resources → Container Resources for gjennomsnittlig CPU- og minnebruk for tjenestens containere.",
+		links: [
+			dataLink(
+				"CPU og minne · NAIS Backend",
+				apmDataLink(SERVICE_VARIABLE, "prod", "backend"),
+			),
+		],
 		data: queryGroup(
 			[
 				prometheusQuery("Restarts", podRestartsQuery, "instant", "", "table"),
@@ -912,7 +1061,7 @@ const podDiagnosticsPanel = () => ({
 									value: [
 										dataLink(
 											"Podlogger · valgt tidsrom",
-											runtimePodLogsDataLink(SERVICE_VARIABLE, ROW_VALUE),
+											serviceLogsLink(SERVICE_VARIABLE, ROW_VALUE),
 										),
 									],
 								},
@@ -985,7 +1134,11 @@ const serviceVariable = {
 	},
 };
 // Native row conditions preserve panel sizes and inherit the tab-local variable.
-const serviceCondition = (operator: "equals" | "matches", value: string) => ({
+const serviceCondition = (
+	operator: "equals" | "matches",
+	value: string,
+	variable = "service",
+) => ({
 	kind: "ConditionalRenderingGroup",
 	spec: {
 		visibility: "show",
@@ -993,7 +1146,7 @@ const serviceCondition = (operator: "equals" | "matches", value: string) => ({
 		items: [
 			{
 				kind: "ConditionalRenderingVariable",
-				spec: { variable: "service", operator, value },
+				spec: { variable, operator, value },
 			},
 		],
 	},
@@ -1012,7 +1165,7 @@ const detailSection = (
 		...(condition ? { conditionalRendering: condition } : {}),
 	},
 });
-const dashboardLink = (title: string, url: string, keepTime = false) => ({
+const dashboardLink = (title: string, url: string) => ({
 	title,
 	tooltip: "",
 	type: "link",
@@ -1022,7 +1175,7 @@ const dashboardLink = (title: string, url: string, keepTime = false) => ({
 	tags: [],
 	asDropdown: false,
 	includeVars: false,
-	keepTime,
+	keepTime: false,
 });
 
 const dinesykmeldteOutcomeLabels = {
@@ -1080,16 +1233,16 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 			}),
 			"panel-32": statPanel({
 				id: 32,
-				title: "Loggfeil",
+				title: "Serverloggfeil",
 				description:
-					"Antall error-, critical- eller fatal-klassifiserte runtime-logghendelser i valgt tidsrom. Browservideresendte logger er utelatt. Ingen treff betyr ingen samsvarende logglinjer, ikke bevist feilfri drift eller komplett logging.",
-				query: lokiQuery("Loggfeil", fleetRuntimeErrorCountQuery),
+					"Logglinjer på error, critical eller fatal fra servere og inkluderte sidecarer i valgt tidsrom. Ingen treff gir ikke bevis for komplett logging.",
+				query: lokiQuery("Serverloggfeil", fleetRuntimeErrorCountQuery),
 				unit: "short",
 				thresholds: deviationThresholds,
 				decimals: 0,
 				noValue: "Ingen treff",
 				links: [
-					dataLink("Alle tjenesters feil", errorDashboardDataLink("$__all")),
+					dataLink("Feilgrupper for alle tjenester", errorDashboardDataLink("$__all")),
 				],
 			}),
 			"panel-4": statPanel({
@@ -1160,6 +1313,7 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 				),
 				unit: "reqps",
 				thresholds: neutralThresholds,
+				fieldLinks: traceLinks(SERVICE_VARIABLE),
 			}),
 			"panel-13": timeSeriesPanel({
 				id: 13,
@@ -1174,6 +1328,7 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 				),
 				unit: "percent",
 				thresholds: neutralThresholds,
+				fieldLinks: traceLinks(SERVICE_VARIABLE),
 			}),
 			"panel-14": timeSeriesPanel({
 				id: 14,
@@ -1188,18 +1343,44 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 				),
 				unit: "s",
 				thresholds: neutralThresholds,
+				fieldLinks: traceLinks(SERVICE_VARIABLE),
 			}),
 			"panel-15": statPanel({
 				id: 15,
-				title: "Loggfeil",
+				title: "Serverloggfeil",
 				description:
-					"Error-, critical- eller fatal-klassifiserte runtime-logger for valgt tjeneste og tidsrom. Browservideresendte logger er ekskludert. Ingen treff er ikke bevis på feilfri drift eller komplett logging. Åpne Feiloversikt for feilgrupper.",
-				query: lokiQuery("Loggfeil", runtimeErrorCountQuery),
+					"Antall serverlogglinjer på error, critical eller fatal for tjenesten i valgt tidsrom. Klikk tallet for å lese hendelsene. Ingen treff gir ikke bevis for komplett logging.",
+				query: lokiQuery("Serverloggfeil", runtimeErrorCountQuery),
 				unit: "short",
 				thresholds: deviationThresholds,
 				decimals: 0,
 				noValue: "Ingen treff",
-				links: serviceDataLinks(SERVICE_VARIABLE),
+				dataLinks: [
+					servicePanelLink("Vis serverhendelser", SERVICE_VARIABLE, 44),
+				],
+				links: [
+					dataLink("Les serverlogger", serviceLogsLink(SERVICE_VARIABLE)),
+				],
+			}),
+			"panel-44": serviceErrorEventsPanel(),
+			"panel-45": serviceRawEventPanel(),
+			"panel-46": serviceLogsPanel(),
+			"panel-40": statPanel({
+				id: 40,
+				title: "Nettleserfeil",
+				description:
+					"Antall Faro-unntak med bekreftet produksjonsmiljø i valgt tidsrom. Klikk tallet for NAIS Issues, som grupperer hendelser og åpner med alle feilkilder. Velg Browser for nettlesergruppene. Ingen treff kan også skyldes manglende nettlesertelemetri.",
+				query: lokiQuery("Nettleserfeil", selectedBrowserErrorCountQuery),
+				unit: "short",
+				thresholds: deviationThresholds,
+				decimals: 0,
+				noValue: "Ingen treff",
+				dataLinks: [
+					dataLink(
+						"Åpne NAIS Issues",
+						apmDataLink(SERVICE_VARIABLE, "prod", "issues"),
+					),
+				],
 			}),
 			"panel-37": timeSeriesPanel({
 				id: 37,
@@ -1214,8 +1395,13 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 				),
 				unit: "percent",
 				thresholds: readyThresholds,
-				links: serviceDataLinks(SERVICE_VARIABLE),
-				fieldLinks: serviceDataLinks(SERVICE_VARIABLE),
+				fieldLinks: [
+					servicePanelLink(
+						"Vis podder og avslutningsårsaker",
+						SERVICE_VARIABLE,
+						36,
+					),
+				],
 			}),
 			"panel-36": podDiagnosticsPanel(),
 			"panel-33": statPanel({
@@ -1239,7 +1425,6 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 					},
 				],
 				links: [
-					...serviceDataLinks("syfo-oppfolgingsplan-backend"),
 					dataLink("Køer og jobber", PIPELINE_RUNBOOK_URL),
 				],
 			}),
@@ -1257,7 +1442,6 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 				thresholds: neutralThresholds,
 				decimals: 0,
 				links: [
-					...serviceDataLinks("syfo-oppfolgingsplan-backend"),
 					dataLink("Køer og jobber", PIPELINE_RUNBOOK_URL),
 				],
 			}),
@@ -1275,12 +1459,10 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 				unit: "short",
 				thresholds: neutralThresholds,
 				links: diagnosticLinks(
-					"syfo-budstikka",
 					BUDSTIKKA_RUNBOOK_URL,
 					"https://github.com/navikt/team-esyfo/issues/219",
 				),
 				fieldLinks: diagnosticLinks(
-					"syfo-budstikka",
 					BUDSTIKKA_RUNBOOK_URL,
 					"https://github.com/navikt/team-esyfo/issues/219",
 				),
@@ -1299,12 +1481,10 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 				unit: "ops",
 				thresholds: neutralThresholds,
 				links: diagnosticLinks(
-					"syfo-oppfolgingsplan-backend",
 					DESERIALIZATION_RUNBOOK_URL,
 					"https://github.com/navikt/syfo-oppfolgingsplan-backend/issues/449",
 				),
 				fieldLinks: diagnosticLinks(
-					"syfo-oppfolgingsplan-backend",
 					DESERIALIZATION_RUNBOOK_URL,
 					"https://github.com/navikt/syfo-oppfolgingsplan-backend/issues/449",
 				),
@@ -1345,8 +1525,7 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 				),
 				unit: "reqps",
 				thresholds: neutralThresholds,
-				links: serviceDataLinks("dinesykmeldte-backend"),
-				fieldLinks: serviceDataLinks("dinesykmeldte-backend"),
+				fieldLinks: traceLinks("dinesykmeldte-backend"),
 				overrides: dinesykmeldteSeriesOverrides(["attempt", "good"]),
 			}),
 			"panel-31": timeSeriesPanel({
@@ -1363,13 +1542,12 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 				unit: "reqps",
 				thresholds: neutralThresholds,
 				links: [
-					...serviceDataLinks("dinesykmeldte-backend"),
 					dataLink(
 						"HTTP-utfall",
 						"https://github.com/navikt/dinesykmeldte-backend/issues/729",
 					),
 				],
-				fieldLinks: serviceDataLinks("dinesykmeldte-backend"),
+				fieldLinks: traceLinks("dinesykmeldte-backend"),
 				overrides: dinesykmeldteSeriesOverrides([
 					"http_4xx",
 					"technical_failure",
@@ -1390,11 +1568,9 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 				unit: "percent",
 				thresholds: readyThresholds,
 				links: diagnosticLinks(
-					"syfomotebehov",
 					MOTEBEHOV_RUNBOOK_URL,
 					"https://github.com/navikt/syfomotebehov/issues/753",
 				),
-				fieldLinks: serviceDataLinks("syfomotebehov"),
 			}),
 		},
 		layout: {
@@ -1443,11 +1619,42 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 						kind: "TabsLayoutTab",
 						spec: {
 							title: SERVICE_TAB_TITLE,
-							variables: [serviceVariable],
+							variables: [serviceVariable, ...serviceRawEventVariables(), hiddenLogVariable(serviceLogScope)],
 							layout: {
 								kind: "RowsLayout",
 								spec: {
 									rows: [
+										detailSection("Serverfeil", [
+											layoutItem("panel-15", 0, 0, 24, 3),
+										]),
+										detailSection(
+											"Nettleserfeil",
+											[layoutItem("panel-40", 0, 0, 24, 3)],
+											serviceCondition(
+												"matches",
+												`^(${configuredBrowserSurfaces.map(({ browserIdentity }) => browserIdentity.serviceName).join("|")})$`,
+											),
+										),
+										detailSection("Serverhendelser", [
+											layoutItem("panel-44", 0, 0, 24, 9),
+										]),
+										detailSection(
+											"Original logghendelse",
+											[layoutItem("panel-45", 0, 0, 24, 10)],
+											serviceCondition(
+												"matches",
+												"^[0-9]{16,20}$",
+												"raw_event_nanos",
+											),
+										),
+										detailSection(
+											"Serverlogger",
+											[layoutItem("panel-46", 0, 0, 24, 10)],
+											serviceCondition("matches", serviceLogScopePattern, serviceLogScope),
+										),
+										detailSection("Podder", [
+											layoutItem("panel-36", 0, 0, 24, 9),
+										]),
 										detailSection(
 											"HTTP",
 											[
@@ -1461,8 +1668,7 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 											),
 										),
 										detailSection("Runtime", [
-											layoutItem("panel-15", 0, 0, 6, 6),
-											layoutItem("panel-37", 6, 0, 18, 6),
+											layoutItem("panel-37", 0, 0, 24, 7),
 										]),
 										detailSection(
 											"Sykmeldinger",
@@ -1499,9 +1705,6 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 											[layoutItem("panel-27", 0, 0, 24, 6)],
 											serviceCondition("equals", "syfomotebehov"),
 										),
-										detailSection("Podder", [
-											layoutItem("panel-36", 0, 0, 24, 12),
-										]),
 									],
 								},
 							},
@@ -1511,11 +1714,6 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 			},
 		},
 		links: [
-			dashboardLink(
-				"Alle tjenesters feil",
-				"https://grafana.nav.cloud.nais.io/d/team-esyfo-feiloversikt?var-runtime_environment=prod&var-app=$__all",
-				true,
-			),
 			dashboardLink(
 				"Runbooks",
 				"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/",

@@ -8,6 +8,7 @@ import {
 	apmDataLink,
 	BUDSTIKKA_LAG_METRIC,
 	budstikkaLagQuery,
+	browserScopeByServiceQuery,
 	buildControlRoomDashboard,
 	CONTROL_ROOM_FOLDER_UID,
 	CONTROL_ROOM_UID,
@@ -53,6 +54,7 @@ import {
 	selectedReadyRatioQuery,
 	serializeControlRoomDashboard,
 	serviceInvestigationDataLink,
+	serviceLogsLink,
 	sykmeldingConsumerCommittedLagQuery,
 	sykmeldingConsumerPollAgeByPodQuery,
 	TEXAS_ERRORS_METRIC,
@@ -66,6 +68,7 @@ import {
 	controlRoomApplicationOptions,
 	controlRoomApplicationRegex,
 	controlRoomApplications,
+	controlRoomBrowserSurfaces,
 	controlRoomServerApplications,
 	controlRoomSunsetApplications,
 	DESERIALIZATION_RUNBOOK_URL,
@@ -74,6 +77,10 @@ import {
 	RUNTIME_RUNBOOK_URL,
 	TEXAS_RUNBOOK_URL,
 } from "./control-room-scope.ts";
+import {
+	browserErrorsByServiceQuery,
+	selectedBrowserErrorCountQuery,
+} from "./control-room-logql.ts";
 import {
 	grafanaVariable,
 	LOKI_DATASOURCE_UID,
@@ -237,7 +244,15 @@ test("bevarer identitet, produksjon og verifiserte datakilder", () => {
 			instant?: boolean;
 			range?: boolean;
 		};
-		assert.match(spec.expr, /k8s_cluster_name="prod"/);
+		const browserQuery = [
+			browserErrorsByServiceQuery,
+			selectedBrowserErrorCountQuery,
+		].includes(spec.expr);
+		if (browserQuery) {
+			assert.match(spec.expr, /browser_environment="prod-gcp"/);
+		} else if (spec.expr !== browserScopeByServiceQuery) {
+			assert.match(spec.expr, /k8s_cluster_name="prod"/);
+		}
 		if (query.group === "prometheus") {
 			assert.equal(datasource.name, MIMIR_DATASOURCE_UID);
 			assert.equal(typeof spec.instant, "boolean");
@@ -246,7 +261,8 @@ test("bevarer identitet, produksjon og verifiserte datakilder", () => {
 		} else {
 			assert.equal(query.group, "loki");
 			assert.equal(datasource.name, LOKI_DATASOURCE_UID);
-			assert.match(spec.expr, /service_namespace="team-esyfo"/);
+			if (!browserQuery)
+				assert.match(spec.expr, /service_namespace="team-esyfo"/);
 			assert.ok(!spec.expr.includes("$__rate_interval"));
 		}
 	}
@@ -261,14 +277,20 @@ test("holder alle operative produksjonstjenester synlige uten avviklede ressurse
 				isCurrentLifecycle(lifecycle) && runtime.cluster === "prod-gcp",
 		),
 	);
-	assert.equal(controlRoomApplications.length, 26);
-	assert.equal(controlRoomServerApplications.length, 24);
+	assert.equal(controlRoomApplications.length, 25);
+	assert.equal(controlRoomServerApplications.length, 23);
+	assert.ok(
+		controlRoomServerApplications.some(
+			({ runtime }) => runtime.name === "esyfo-pdfgen",
+		),
+	);
 	assert.equal(controlRoomSunsetApplications.length, 0);
 	for (const { runtime } of controlRoomApplications) {
 		assert.ok(expectedScopeVectorQuery.includes(runtime.name));
 		assert.ok(new RegExp(controlRoomApplicationRegex).test(runtime.name));
 	}
 	for (const retired of [
+		"syfooppdfgen",
 		"syfooppfolgingsplanservice",
 		"syfooppfolgingsplanservice-redis",
 		"syfooppfolgingsplanservice-redisexporter",
@@ -304,7 +326,7 @@ test("har ingen globale filtre og avgrenser tjenestevelgeren til detaljfanen", (
 	const [overview, detail] = tabs();
 	assert.equal(overview.spec.variables, undefined);
 	assert.equal(detail.spec.title, SERVICE_TAB_TITLE);
-	assert.equal(detail.spec.variables?.length, 1);
+	assert.equal(detail.spec.variables?.length, 5);
 	const variable = detail.spec.variables?.[0];
 	assert.equal(variable?.spec.name, "service");
 	assert.equal(variable?.spec.label, "Tjeneste");
@@ -326,12 +348,12 @@ test("har ingen globale filtre og avgrenser tjenestevelgeren til detaljfanen", (
 	);
 	assert.equal(
 		objects(dashboard).filter(({ kind }) => kind === "CustomVariable").length,
-		1,
+		5,
 	);
 	for (const item of overviewItems())
 		assert.ok(
 			expressions(panels()[item.spec.element.name]).every(
-				(q) => !q.includes(grafanaVariable("service:raw")),
+				(q) => !/\$\{service:(raw|doublequote)\}/.test(q),
 			),
 		);
 	for (const row of detailRows()) {
@@ -341,7 +363,7 @@ test("har ingen globale filtre og avgrenser tjenestevelgeren til detaljfanen", (
 			if (condition?.operator === "equals") continue;
 			assert.ok(
 				expressions(panels()[item.spec.element.name]).every((q) =>
-					q.includes(grafanaVariable("service:raw")),
+					/\$\{service:(raw|doublequote)\}/.test(q),
 				),
 			);
 		}
@@ -395,7 +417,6 @@ test("viser fire felles oversiktskort og tjenestetabellen som standard", () => {
 		"IKKE DEFINERT",
 		"Pagerkandidater",
 		"Kjente gap",
-		'kind=\\"exception',
 	])
 		assert.ok(!serialized.includes(text));
 });
@@ -420,6 +441,7 @@ test("viser HTTP etter inventarkontrakt og særdiagnostikk bare for riktig eier"
 				assert.equal(condition.spec.condition, "and");
 				assert.equal(condition.spec.items.length, 1);
 				const rule = condition.spec.items[0];
+				if (["raw_event_nanos", "server_log_source"].includes(rule.spec.variable)) continue;
 				assert.equal(rule.kind, "ConditionalRenderingVariable");
 				assert.equal(rule.spec.variable, "service");
 				assert.ok(["equals", "matches"].includes(rule.spec.operator));
@@ -442,6 +464,14 @@ test("viser HTTP etter inventarkontrakt og særdiagnostikk bare for riktig eier"
 				"panel-15",
 				"panel-37",
 				"panel-36",
+				"panel-44",
+				...(controlRoomBrowserSurfaces.some(
+					(s) =>
+						s.browserIdentity.serviceName === runtime.name &&
+						s.currentImplementation.state === "configured",
+				)
+					? ["panel-40"]
+					: []),
 				...(expectsHttp ? ["panel-12", "panel-13", "panel-14"] : []),
 				...(ownerPanels[runtime.name] ?? []),
 			].sort(),
@@ -468,12 +498,65 @@ test("åpner riktig detaljfane fra tjenestetabellen med samme tidsrom", () => {
 	const links = objects(serviceField).filter(
 		({ url }) => typeof url === "string",
 	);
+	assert.equal(links.length, 1);
 	assert.equal(links[0].title, "Undersøk tjenesten");
 	assert.equal(links[0].targetBlank, false);
 	assert.equal(
 		links[0].url,
 		serviceInvestigationDataLink(grafanaVariable("__value.raw")),
 	);
+});
+
+test("åpner riktig signal fra hver målecelle og bevarer tjeneste og tidsrom", () => {
+	const fleet = panels()["panel-10"].spec.vizConfig.spec.fieldConfig;
+	const links = (name: string) =>
+		fleet.overrides
+			.filter(({ matcher }) => matcher.options === name)
+			.flatMap(({ properties }) =>
+				properties.filter(({ id }) => id === "links"),
+			)
+			.flatMap(({ value }) => objects(value).map(({ url }) => url));
+	const service = grafanaVariable('__data.fields["service_name"]');
+	assert.deepEqual(links("Serverloggfeil"), [
+		serviceInvestigationDataLink(service, 44),
+	]);
+	assert.deepEqual(links("Omstarter"), [
+		serviceInvestigationDataLink(service, 36),
+	]);
+	assert.deepEqual(links("Feilmarkerte kall"), [
+		`${apmDataLink(service, "prod", "traces")}&traceStatus=error&traceSpanKind=SPAN_KIND_SERVER`,
+	]);
+	assert.deepEqual(links("Nettleserfeil"), [
+		grafanaVariable('__data.fields["browser_link"]'),
+	]);
+	for (const {
+		browserIdentity,
+		currentImplementation,
+	} of controlRoomBrowserSurfaces) {
+		if (currentImplementation.state === "configured") {
+			assert.ok(
+				browserScopeByServiceQuery.includes(
+					apmDataLink(browserIdentity.serviceName, "prod", "issues"),
+				),
+			);
+		}
+	}
+	for (const [field, panel] of [
+		["Serverloggfeil", 44],
+		["Omstarter", 36],
+	] as const) {
+		const url = new URL(
+			String(links(field)[0]).replace(service, "syfo-oppfolgingsplan-frontend"),
+			"https://grafana.test",
+		);
+		assert.equal(url.searchParams.get("viewPanel"), `panel-${panel}`);
+		assert.equal(
+			url.searchParams.get("var-service"),
+			"syfo-oppfolgingsplan-frontend",
+		);
+		assert.equal(url.searchParams.get("from"), "${__from}");
+		assert.equal(url.searchParams.get("to"), "${__to}");
+	}
 });
 
 test("viser hele tjenestelisten uten sidebytte", () => {
@@ -487,10 +570,10 @@ test("viser hele tjenestelisten uten sidebytte", () => {
 test("bruker korte korttitler uten å miste periode eller replikaandel", () => {
 	const titles = {
 		"panel-2": "Feilmarkerte kall",
-		"panel-32": "Loggfeil",
+		"panel-32": "Serverloggfeil",
 		"panel-4": "Omstarter",
 		"panel-5": "Replikaer ved slutt",
-		"panel-15": "Loggfeil",
+		"panel-15": "Serverloggfeil",
 	};
 	for (const [id, title] of Object.entries(titles)) {
 		assert.equal(panels()[id].spec.title, title);
@@ -541,18 +624,21 @@ test("viser tellere uten desimaler i begge tabeller", () => {
 test("skiller alle tjenesters feil fra valgt tjenestes ressursdiagnostikk", () => {
 	const dashboard = buildControlRoomDashboard();
 	assert.equal(dashboard.spec.editable, false);
-	const globalLink = objects(dashboard.spec.links).find(
-		({ title }) => title === "Alle tjenesters feil",
+	assert.ok(!values(dashboard.spec.links, "url").some((url) =>
+		String(url).includes("team-esyfo-feiloversikt")));
+	const globalLink = objects(panels()["panel-32"]).find(
+		({ title }) => title === "Feilgrupper for alle tjenester",
 	);
 	assert.ok(globalLink);
 	assert.ok(typeof globalLink.url === "string");
 	assert.ok(globalLink.url.includes("var-app=$__all"));
 	assert.ok(globalLink.url.includes("var-runtime_environment=prod"));
-	assert.equal(globalLink.keepTime, true);
+	assert.ok(globalLink.url.includes(`from=${grafanaVariable("__from")}&to=${grafanaVariable("__to")}`));
 	const resourceLink = objects(panels()["panel-36"]).find(
-		({ title }) => title === "Minne og ressurser",
+		({ title }) => title === "CPU og minne · NAIS Backend",
 	);
 	assert.ok(resourceLink);
+	assert.match(panels()["panel-36"].spec.description, /Runtime — process resources → Container Resources/);
 	assert.equal(
 		resourceLink.url,
 		apmDataLink(grafanaVariable("service:raw"), "prod", "backend"),
@@ -593,14 +679,16 @@ test("slanker tabellen uten å fjerne målegap eller lenker", () => {
 		"Requests",
 		"OTel-feil",
 		"Runtimefeil",
+		"Faro",
+		"Nettleserdekning",
 		"Restarts",
 		"Klare replikaer",
 	]);
 	assert.deepEqual(
 		transformations.map(({ group }) => group),
-		["merge", "calculateField", "organize"],
+		["merge", "calculateField", "calculateField", "organize"],
 	);
-	const organize = transformations[2].spec.options as {
+	const organize = transformations[3].spec.options as {
 		excludeByName: Record<string, boolean>;
 		indexByName: Record<string, number>;
 		renameByName: Record<string, string>;
@@ -609,7 +697,8 @@ test("slanker tabellen uten å fjerne målegap eller lenker", () => {
 		"Tjeneste",
 		"Kall",
 		"Feilmarkerte kall",
-		"Loggfeil",
+		"Serverloggfeil",
+		"Nettleserfeil",
 		"Omstarter",
 		"Klare replikaer",
 		"HTTP-målinger",
@@ -619,12 +708,18 @@ test("slanker tabellen uten å fjerne målegap eller lenker", () => {
 	const names = Object.values(organize.renameByName);
 	for (const { matcher } of panel.spec.vizConfig.spec.fieldConfig.overrides) {
 		assert.equal(matcher.id, "byName");
-		assert.ok(names.includes(matcher.options), matcher.options);
+		assert.ok(
+			matcher.options === "browser_link" || names.includes(matcher.options),
+			matcher.options,
+		);
 	}
 	for (const field of [
 		"service_name",
-		"Loggfeil",
-		...refIds.filter((id) => id !== "Runtimefeil").map((id) => `Value #${id}`),
+		"Serverloggfeil",
+		"Nettleserfeil",
+		...refIds
+			.filter((id) => !["Runtimefeil", "Faro", "Nettleserdekning"].includes(id))
+			.map((id) => `Value #${id}`),
 	])
 		assert.ok(field in organize.renameByName);
 	const mapped = JSON.stringify(panel);
@@ -677,24 +772,59 @@ test("beholder loggkolonnen med null når Loki-feltet mangler helt", () => {
 					include: ["Value #Runtimefeil"],
 					reducer: "lastNotNull",
 				},
-				alias: "Loggfeil",
+				alias: "Serverloggfeil",
 				replaceFields: false,
 			},
 		},
 	});
-	const organize = transforms[2].spec.options as {
+	const organize = transforms[3].spec.options as {
 		excludeByName: Record<string, boolean>;
 		indexByName: Record<string, number>;
 		renameByName: Record<string, string>;
 	};
 	assert.equal(organize.excludeByName["Value #Runtimefeil"], true);
-	assert.equal(organize.indexByName.Loggfeil, 3);
-	assert.equal(organize.renameByName.Loggfeil, "Loggfeil");
+	assert.equal(organize.indexByName.Serverloggfeil, 3);
+	assert.equal(organize.renameByName.Serverloggfeil, "Serverloggfeil");
 	assert.equal(organize.renameByName["Value #Runtimefeil"], undefined);
 	assert.equal(panel.spec.vizConfig.spec.fieldConfig.defaults.noValue, "—");
 	assert.ok(expressions(panel).includes(runtimeErrorsByServiceQuery));
 	assert.ok(!runtimeErrorsByServiceQuery.includes("vector(0)"));
 	assert.ok(!runtimeErrorsByServiceQuery.includes("* 0"));
+});
+
+test("viser samme nettleserkolonne for observerte hendelser og inventarets tre tomtilstander", () => {
+	const panel = panels()["panel-10"];
+	const browserColumn = panel.spec.vizConfig.spec.fieldConfig.overrides.find(
+		({ matcher, properties }) =>
+			matcher.options === "Nettleserfeil" &&
+			properties.some(({ id }) => id === "mappings"),
+	);
+	const mappings = objects(browserColumn).find(
+		({ type }) => type === "value",
+	)?.options;
+	assert.deepEqual(mappings, {
+		"-1": { text: "Ingen treff", color: "gray" },
+		"-2": { text: "Mangler måling", color: "gray" },
+		"-3": { text: "Ingen flate", color: "gray" },
+	});
+	for (const [service, baseline] of [
+		["syfo-oppfolgingsplan-frontend", -1],
+		["lumi-dashboard", -2],
+		["esyfo-pdfgen", -3],
+	]) {
+		assert.ok(
+			browserScopeByServiceQuery.includes(
+				`vector(${baseline}), "service_name", "${service}"`,
+			),
+		);
+	}
+	const calculation = panel.spec.data.spec.transformations.find(
+		({ spec }) => spec.options.alias === "Nettleserfeil",
+	);
+	assert.deepEqual(calculation?.spec.options.reduce, {
+		include: ["Value #Nettleserdekning", "Value #Faro"],
+		reducer: "max",
+	});
 });
 
 test("forankrer måledekningen i HTTP-profilene og skiller stale fra manglende", () => {
@@ -831,9 +961,31 @@ test("bevarer dedupliserte restarts, observasjonsforankret null og nøytral hist
 	);
 	assert.ok(
 		(values(diagnostic, "url") as string[]).some((url) =>
-			url.includes("k8s_pod_name"),
+			url === serviceLogsLink(grafanaVariable("service:raw"), grafanaVariable("__value.raw")),
 		),
 	);
+});
+
+test("åpner lesbare serverlogger eksplisitt for riktig tjeneste eller pod", () => {
+	const service = grafanaVariable("service:raw");
+	const url = new URL(serviceLogsLink(service), "https://grafana.test");
+	assert.equal(url.searchParams.get("viewPanel"), "panel-46");
+	assert.equal(url.searchParams.get("var-server_log_source"), "Alle podder");
+	assert.equal(url.searchParams.get("var-service"), service);
+	assert.equal(url.searchParams.get("from"), grafanaVariable("__from"));
+	assert.equal(url.searchParams.get("to"), grafanaVariable("__to"));
+	assert.ok(values(panels()["panel-15"], "url").includes(serviceLogsLink(service)));
+	const rule = detailRows().find((row) =>
+		row.spec.layout.spec.items.some(({ spec }) => spec.element.name === "panel-46")
+	)?.spec.conditionalRendering?.spec.items[0].spec;
+	assert.equal(rule?.variable, "server_log_source");
+	assert.equal(rule?.operator, "matches");
+	assert.ok(rule && !new RegExp(rule.value).test("") && !new RegExp(rule.value).test("Pod "));
+	assert.ok(new RegExp(rule.value).test("Pod app-123"));
+	const logs = panels()["panel-46"].spec.vizConfig;
+	assert.equal(logs.group, "logs");
+	assert.equal(logs.spec.options.prettifyLogMessage, true);
+	assert.equal(logs.spec.options.wrapLogMessage, true);
 });
 
 test("viser heltall og beskriver fravær av HTTP-data uten feildiagnose", () => {
@@ -971,6 +1123,10 @@ test("holder Dine sykmeldte-utfall disjunkte uten å gjøre alle 4xx til driftsf
 });
 
 test("gir nyttige APM-, trace-, logg-, feil- og runbooklenker", () => {
+	for (const { spec } of Object.values(panels())) {
+		assert.notDeepEqual(spec.vizConfig.spec.fieldConfig.defaults.links, [],
+			`Grafana fjerner tomme datalenkelister fra ${spec.title} ved import`);
+	}
 	const rowValue = grafanaVariable("__value.raw");
 	for (const link of [
 		apmDataLink(rowValue),
@@ -1018,7 +1174,7 @@ test("gir nyttige APM-, trace-, logg-, feil- og runbooklenker", () => {
 	}
 	assert.ok(
 		(values(panels()["panel-10"], "title") as string[]).includes(
-			"APM og tracing",
+			"Feilmarkerte serverspor",
 		),
 	);
 	const readinessLinks = values(panels()["panel-37"], "url") as string[];
@@ -1030,10 +1186,9 @@ test("gir nyttige APM-, trace-, logg-, feil- og runbooklenker", () => {
 	);
 });
 
-test("holder browser utenfor produksjonskontrollrommet og persondata utenfor ressursen", () => {
+test("holder Faro og serverfeil adskilt og persondata utenfor ressursen", () => {
 	const serialized = serializeControlRoomDashboard();
 	for (const canary of [
-		'kind=\\"exception',
 		"12345678901",
 		"alice@example.com",
 		"550e8400-e29b-41d4-a716-446655440000",
@@ -1041,18 +1196,13 @@ test("holder browser utenfor produksjonskontrollrommet og persondata utenfor res
 		"session_id",
 	])
 		assert.ok(!serialized.includes(canary));
-	assert.ok(
-		expressions(buildControlRoomDashboard()).every(
-			(expr) => !expr.includes('kind="exception"'),
-		),
+	assert.deepEqual(
+		expressions(buildControlRoomDashboard())
+			.filter((expr) => expr.includes('kind="exception"'))
+			.sort(),
+		[browserErrorsByServiceQuery, selectedBrowserErrorCountQuery].sort(),
 	);
 	assert.ok(!panels()["panel-20"]);
-	assert.equal(
-		values(buildControlRoomDashboard(), "group").filter(
-			(group) => group === "loki",
-		).length,
-		4,
-	);
 	assert.ok(serialized.includes('"autoRefresh": "2m"'));
 	assert.ok(serialized.includes('"from": "now-1h"'));
 });
@@ -1105,7 +1255,7 @@ test("viser feil fra Texas per identitetstilbyder med samme utvalg som varselet 
 
 test("har unik, deterministisk fanelayout uten overlapp eller foreldreløse paneler", () => {
 	const panelMap = panels();
-	assert.equal(Object.keys(panelMap).length, 21);
+	assert.equal(Object.keys(panelMap).length, 25);
 	const ids = Object.values(panelMap).map(({ spec }) => spec.id);
 	assert.equal(new Set(ids).size, ids.length);
 	const names: string[] = [];

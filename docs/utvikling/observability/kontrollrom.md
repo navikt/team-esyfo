@@ -2,15 +2,18 @@
 
 [Åpne Team eSyfo – Kontrollrom](https://grafana.nav.cloud.nais.io/d/team-esyfo-kontrollrom)
 
-**Hvor bør vi undersøke nå?** Kontrollrommet gir en fast oversikt over teamets tjenester i produksjon. [Feiloversikt](./feildrilldown) er neste steg når du vil finne en feilgruppe, lese logger eller åpne et konkret trace.
+Kontrollrommet viser teamets tjenester i produksjon. I **Oversikt** kan du klikke på tjenestenavnet for å åpne hele driftsbildet. Klikker du på et tall, kommer du direkte til hendelsene, sporene eller poddene bak signalet.
 
-## Slik bruker vi det
+## Fra signal til hendelse
 
-1. Start i **Oversikt**, som er standardfanen. Tabellen **Tjenester i produksjon** beholder forventede tjenester selv når måledata mangler. Bruk **Undersøk tjenesten** fra tabellen for å åpne riktig tjeneste direkte.
-2. Fanen **Undersøk en tjeneste** har en lokal tjenestevelger og lenker til **Feillogger** (bare error-nivå), **Logger** (alle nivåer), APM, minne/ressurser, Feiloversikt og runbook. Valget endrer ikke produksjonsoversikten. Lenken **Alle tjenesters feil** øverst åpner hele teamets feiloversikt; lenkene i detaljpanelene beholder valgt tjeneste og tidsrom. Replikaer, omstarter og logger vises for valgt tjeneste; HTTP-grafer vises bare for tjenester med HTTP-målinger som del av kontrakten.
-3. Følg tjenestens egne signaler når de finnes: meldingsbehandling for Oppfølgingsplan og Budstikka, varslingsjobben for esyfovarsel og rutespesifikke svar for Dine sykmeldte. Målegap står ved tjenesten i oversikten, ikke i en egen statusrad.
+| I tjenesteraden | Dette åpnes i samme tidsrom |
+|---|---|
+| Serverloggfeil | **Siste serverfeil** for tjenesten. Les tidspunkt, hendelse og tilgjengelige tekniske detaljer. Fra en rad kan du åpne meldingen, den formaterte originalen eller et tilgjengelig spor. Listen viser de 50 nyeste treffene. |
+| Nettleserfeil | **Issues** i NAIS APM for nettleserflaten. Der er like feil samlet, med forekomster, berørte økter og stack når den finnes. En økt kan ha flere hendelser. |
+| Feilmarkerte kall | **Traces** i NAIS APM, filtrert til feilmarkerte serverspor for tjenesten. |
+| Omstarter | Podtabellen med observerte avslutningsårsaker, siste avslutning og exit-kode. Podnavnet åpner loggene for podden. |
 
-Det er ingen globale område- eller tjenestefiltre. Oversikten viser alle tjenestene uten sidebytte. Tidsrommet er felles: hendelsestall følger tidsvelgeren, både i oversikten og under **Undersøk en tjeneste**. Toppkortene teller hendelser, ikke berørte tjenester. Tabellen viser fordelingen per tjeneste.
+I tjenestefanen åpner **Les serverlogger** de 200 nyeste linjene på alle nivåer i samme tidsrom. Tekstlinjer beholder linjeskift, og JSON uten eget meldingsfelt vises med innrykk. Når du åpner en feilrad, finner Grafana linjene med samme nanosekund, pod og container. Dersom flere linjer har alle tre verdiene felles, vises de sammen. Tjenestefanen har en lokal tjenestevelger. Her finnes også replikaer, HTTP-målinger for servere og teamets egne signaler for meldingsbehandling, jobber og avhengigheter. Tidsvelgeren gjelder begge fanene. Oversikten beholder alle forventede tjenester også når målinger mangler.
 
 Tilstandstall for replikaer, køstørrelse og tid siden poll viser siste måling ved slutten av valgt tidsrom. Grafer viser utviklingen gjennom perioden; rater beregnes i løpende intervaller, ikke som periodetotaler. Jobbpanelet viser om feilstatus ble observert i perioden, ikke antall nye jobbfeil.
 
@@ -19,7 +22,8 @@ Tilstandstall for replikaer, køstørrelse og tid siden poll viser siste måling
 | Signal | Tolkning |
 |---|---|
 | Feilmarkerte kall | Inngående SERVER-spans med OTel `STATUS_CODE_ERROR`. Ikke automatisk HTTP 5xx eller påvist brukerimpact. |
-| Loggfeil | Antall logghendelser med `error`, `critical` eller `fatal` i valgt tidsrom, uavhengig av HTTP-sporene. |
+| Serverloggfeil | Serverlogglinjer med nivå `error`, `critical` eller `fatal` etter kildefiltrering. Flere linjer kan tilhøre samme forløp. |
+| Nettleserfeil | Faro-unntak for en registrert nettleserflate i produksjon. Tallet gjelder hendelser i det valgte tidsrommet. |
 | Omstarter | Estimert antall containeromstarter i valgt tidsrom. Gult er et undersøkelsessignal, ikke en nedetidsalarm. |
 | Klare replikaer | Klare i forhold til ønskede replikaer. Et øyeblikksbilde, ikke målt tilgjengelighet. |
 | HTTP-målinger | Om HTTP-måleserier finnes ved periodens slutt eller nylig er observert. Fravær kan skyldes lite trafikk eller manglende innsamling, ikke nødvendigvis en feil. |
@@ -36,9 +40,9 @@ Vanlig oppretting, fjerning eller erstatning av podder ved deploy og skalering �
 
 Podtabellen viser omstarter og **avslutningsårsaker observert i målingene i valgt tidsrom**, også for podder som senere ble erstattet. Flere årsaker samles på én rad per pod, uten å summere restarttallet flere ganger. Årsakene er historiske observasjoner og gjelder ikke nødvendigvis siste avslutning eller alle omstarter i perioden. **Ikke registrert** betyr at en restartmåling finnes, men at ingen årsak ble funnet i perioden.
 
-**Siste avslutning** og **Exit-kode** gjelder den siste registrerte avslutningen og hentes fra `kube_pod_container_status_last_terminated_timestamp` og `kube_pod_container_status_last_terminated_exitcode`. De finnes også historisk for erstattede podder. Ved flere eksportører velges serien med nyeste registrerte avslutning, ikke den høyeste historiske exit-koden. **Tidsrom** markerer om avslutningen er eldre enn valgt tidsrom. Manglende målinger forblir **Ukjent**; dette er fortsatt ikke en komplett hendelseslogg. **Minne og ressurser** åpner APMs Backend-fane for samme tjeneste og tidsrom. Utvid **Runtime — process resources** for containerens minnebruk og grense, adskilt fra JVM-heap når slike målinger finnes.
+**Siste avslutning** og **Exit-kode** gjelder den siste registrerte avslutningen og hentes fra `kube_pod_container_status_last_terminated_timestamp` og `kube_pod_container_status_last_terminated_exitcode`. De finnes også historisk for erstattede podder. Ved flere eksportører velges serien med nyeste registrerte avslutning, ikke den høyeste historiske exit-koden. **Tidsrom** markerer om avslutningen er eldre enn valgt tidsrom. Manglende målinger forblir **Ukjent**; dette er fortsatt ikke en komplett hendelseslogg. **CPU og minne · NAIS Backend** åpner tjenestens Backend-fane i APM. Utvid **Runtime — process resources** og les **Container Resources**. Tallene viser gjennomsnittet for tjenestens containere. Bruk podnavnet og tidspunktet i podtabellen for å undersøke en bestemt omstart.
 
-Podlenken åpner et ferdig Explore-søk med samme pod og tidsrom. `k8s_pod_name` er strukturert metadata i produksjons-Loki og filtreres etter stream-selektoren, ikke som en indekslabel. Logger fra tidligere containeroppstarter i samme pod beholdes. En avslutning før tidsrommet krever et utvidet tidsvalg for å se de eldre loggene.
+Podnavnet åpner serverloggene for akkurat den podden i valgt tidsrom. `k8s_pod_name` er strukturert metadata i produksjons-Loki og filtreres etter stream-selektoren, ikke som en indekslabel. Logger fra tidligere containeroppstarter i samme pod beholdes. En avslutning før tidsrommet krever et utvidet tidsvalg for å se de eldre loggene.
 
 - `OOMKilled`: sammenhold minnebruk og minnegrense før tiltak.
 - `Error`: åpne poddens logger rundt hendelsen; årsaken kan ikke leses av exit-status alene.
@@ -49,12 +53,12 @@ Prometheus `increase()` estimerer tellerøkning. Tellere presenteres avrundet ti
 
 ## Avgrensning og datagrunnlag
 
-Produksjonsflåten genereres fra [runtimeinventaret](./runtimeinventar): 26 operative GCP-appkomponenter, hvorav 24 har HTTP/SERVER-profil. Avviklede tjenester er ikke med. `esyfovarsel` og `syfo-budstikka` er workers og skal ikke vurderes med HTTP-måledekning.
+Produksjonsflåten genereres fra [runtimeinventaret](./runtimeinventar) og omfatter 25 operative GCP-appkomponenter. Av disse har 23 HTTP/SERVER-profil. `esyfovarsel` og `syfo-budstikka` er workers og skal ikke vurderes med HTTP-måledekning.
 
 - HTTP-målinger: `traces_spanmetrics_calls_total` og `traces_spanmetrics_latency_bucket`, avgrenset til `service_namespace=team-esyfo`, `k8s_cluster_name=prod` og `span_kind=SPAN_KIND_SERVER`.
 - Kubernetes: produksjon i `team-esyfo`, deduplisert per deployment eller pod/container. Manglende teller eller nevner syntetiseres ikke til en målt verdi.
-- Runtime-logger: positivt filter på Loki `detected_level=error|critical|fatal`. Browserlogger videresendt med `x_isFrontend=true` utelates både som metadata og JSON-felt. Ikke-JSON runtimefeil beholdes.
-- Nettleserfeil: egen del av [Feiloversikt](./feildrilldown), ikke en del av kontrollrommets produksjonsstatus.
+- Serverloggen bruker samme kilde- og nivåfilter i telleren og hendelseslisten. Faro-strømmer, kjente hjelpecontainere og videresendte nettleserlogger merket `x_isFrontend=true` tas ut. Vanlige tekstlogger og serverhendelser uten containernavn beholdes.
+- Nettlesertellingen bruker Faro `kind=exception`, registrert flate og bekreftet produksjonsmiljø. **Ingen treff** gjelder søket. **Mangler måling** gjelder en flate uten konfigurert telemetri i inventaret. **Ingen flate** gjelder tjenester uten registrert nettleserflate.
 
 HTTP-måledata klassifiseres slik:
 
