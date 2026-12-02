@@ -7,8 +7,6 @@ updates:
       interval: daily
       time: '06:00'
       timezone: Europe/Oslo
-    cooldown:
-      default-days: 7
     groups:
       actions:
         patterns:
@@ -26,8 +24,6 @@ updates:
       interval: daily
       time: '06:00'
       timezone: Europe/Oslo
-    cooldown:
-      default-days: 7
     groups:
       vitepress:
         patterns:
@@ -43,8 +39,6 @@ updates:
       interval: daily
       time: '06:00'
       timezone: Europe/Oslo
-    cooldown:
-      default-days: 7
     groups:
       kotlin:
         patterns:
