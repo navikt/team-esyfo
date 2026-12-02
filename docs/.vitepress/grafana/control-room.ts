@@ -1133,7 +1133,7 @@ const serviceVariable = {
 		valuesFormat: "csv",
 	},
 };
-// Native row conditions preserve panel sizes and inherit the tab-local variable.
+// Rows and auto-grid panels inherit the tab-local service variable.
 const serviceCondition = (
 	operator: "equals" | "matches",
 	value: string,
@@ -1151,9 +1151,34 @@ const serviceCondition = (
 		],
 	},
 });
+const errorCardsLayout = {
+	kind: "AutoGridLayout",
+	spec: {
+		maxColumnCount: 2,
+		columnWidthMode: "narrow",
+		rowHeightMode: "custom",
+		rowHeight: 106,
+		items: [
+			{
+				kind: "AutoGridLayoutItem",
+				spec: { element: { kind: "ElementReference", name: "panel-15" } },
+			},
+			{
+				kind: "AutoGridLayoutItem",
+				spec: {
+					element: { kind: "ElementReference", name: "panel-40" },
+					conditionalRendering: serviceCondition(
+						"matches",
+						`^(${configuredBrowserSurfaces.map(({ browserIdentity }) => browserIdentity.serviceName).join("|")})$`,
+					),
+				},
+			},
+		],
+	},
+};
 const detailSection = (
 	title: string,
-	items: ReturnType<typeof layoutItem>[],
+	content: ReturnType<typeof layoutItem>[] | typeof errorCardsLayout,
 	condition?: ReturnType<typeof serviceCondition>,
 ) => ({
 	kind: "RowsLayoutRow",
@@ -1161,7 +1186,7 @@ const detailSection = (
 		title,
 		collapse: false,
 		hideHeader: true,
-		layout: { kind: "GridLayout", spec: { items } },
+		layout: Array.isArray(content) ? { kind: "GridLayout", spec: { items: content } } : content,
 		...(condition ? { conditionalRendering: condition } : {}),
 	},
 });
@@ -1624,17 +1649,7 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 								kind: "RowsLayout",
 								spec: {
 									rows: [
-										detailSection("Serverfeil", [
-											layoutItem("panel-15", 0, 0, 24, 3),
-										]),
-										detailSection(
-											"Nettleserfeil",
-											[layoutItem("panel-40", 0, 0, 24, 3)],
-											serviceCondition(
-												"matches",
-												`^(${configuredBrowserSurfaces.map(({ browserIdentity }) => browserIdentity.serviceName).join("|")})$`,
-											),
-										),
+										detailSection("Feil", errorCardsLayout),
 										detailSection("Serverhendelser", [
 											layoutItem("panel-44", 0, 0, 24, 9),
 										]),

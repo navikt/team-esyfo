@@ -99,7 +99,7 @@ const sortSemantically = (values: unknown[]) =>
 const collectLayoutItems = (layout: unknown): unknown[] => {
 	if (!layout || typeof layout !== "object") return [];
 	const { kind, spec } = layout as { kind?: string; spec?: JsonRecord };
-	if (kind === "GridLayout") {
+	if (kind === "GridLayout" || kind === "AutoGridLayout") {
 		return Array.isArray(spec?.items) ? spec.items : [];
 	}
 	if (kind === "RowsLayout" || kind === "TabsLayout") {
