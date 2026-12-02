@@ -599,11 +599,12 @@ test("åpner riktig signal fra hver målecelle og bevarer tjeneste og tidsrom", 
 		currentImplementation,
 	} of controlRoomBrowserSurfaces) {
 		if (currentImplementation.state === "configured") {
-			assert.ok(
-				browserScopeByServiceQuery.includes(
-					serviceInvestigationDataLink(browserIdentity.serviceName, 50),
-				),
-			);
+			const canonical = serviceInvestigationDataLink(browserIdentity.serviceName, 50);
+			const field = decodeURI(canonical);
+			assert.ok(browserScopeByServiceQuery.includes(`"browser_link", "${field}"`));
+			const rendered = new URL(encodeURI(field), "https://grafana.test");
+			assert.equal(rendered.searchParams.get("dtab"), "Undersøk-en-tjeneste");
+			assert.equal(rendered.searchParams.get("viewPanel"), "panel-50");
 		}
 	}
 	for (const [field, panel] of [

@@ -106,8 +106,9 @@ export const browserScopeByServiceQuery = controlRoomApplications
 		);
 		const configured = surface?.currentImplementation.state === "configured";
 		const state = configured ? -1 : surface ? -2 : -3;
+		// Grafana URI-encodes the whole interpolated field when rendering the link.
 		const href = configured
-			? serviceInvestigationDataLink(runtime.name, 50)
+			? decodeURI(serviceInvestigationDataLink(runtime.name, 50))
 			: BROWSER_RUNBOOK_URL;
 		return `label_replace(label_replace(vector(${state}), "service_name", "${runtime.name}", "", ".*"), "browser_link", "${href}", "", ".*")`;
 	})
