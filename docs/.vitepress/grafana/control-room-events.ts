@@ -19,7 +19,7 @@ import {
 	singleEventQuery,
 } from "./runtime-event-log.ts";
 import { lokiExploreDataLink } from "./runtime-links.ts";
-import { logMessageParser, messageLine, readMessage } from "./runtime-logql.ts";
+import { logMessageParser, readMessage } from "./runtime-logql.ts";
 
 export { serviceEventLogLink } from "./runtime-event-log.ts";
 
@@ -79,18 +79,64 @@ const eventContext = [
 	'{{ if and (ne .event_container "-") (ne .event_container .service_name) }} · Container {{ .event_container }}{{ end }}',
 ].join("");
 
-// Keep extra fields in the exact original. A wrapper containing only the
-// displayed message has nothing more to open.
+// Reserve the native log viewer for large or highly structured lines before
+// building any markup. The punctuation limit also bounds browser nesting.
+const largeOriginal =
+	'{{ if or (gt (len (__line__)) 8192) (and (or (hasPrefix "{" (trim (__line__))) (hasPrefix "[" (trim (__line__)))) (gt (count "[{},]|\\\\[|\\\\]" (__line__)) 256)) }}Åpne hele logghendelsen{{ end }}';
 const extraFields = [
-	"{{ if or .log_message .log_msg .nested_error .nested_exception }}",
+	"{{ if and (not .original_action) (or .log_message .log_msg .nested_error .nested_exception) }}",
 	"{{ $body := fromJson (__line__) }}",
-	'{{ if or (gt (len $body) 1) (and .nested_error (gt (len (index $body "err")) 1)) (and .nested_exception (gt (len (index $body "exception")) 1)) }}Vis original{{ end }}',
+	'{{ if or (gt (len $body) 1) (and .nested_error (gt (len (index $body "err")) 1)) (and .nested_exception (gt (len (index $body "exception")) 1)) }}1{{ end }}',
 	"{{ end }}",
 ].join("");
 
-// Bound the decoded message, so escaped line breaks in JSON count as lines.
-const preview =
-	'{{ $short := printf "%.400s" (__line__) }}{{ regexReplaceAll "(?s)^(([^\\n]*\\n){5}[^\\n]*)\\n.*$" $short "${1}" }}';
+// Format JSON lexically so key order, large integer literals, duplicate keys
+// and escapes in quoted strings survive. The separator is forbidden in JSON
+// source, including strings. Only punctuation outside a quoted string can
+// produce markup. All source text is escaped before inserting our fixed tags.
+const jsonString = String.raw`"([^"\\]|\\.)*"`;
+const marker = "\u001e";
+const structuralTokens = `(${jsonString})|([{}\\[\\],:])`;
+const jsonLayout: Record<string, string> = {
+	"{": '{<span style="display:block;padding-left:1em">',
+	"[": '[<span style="display:block;padding-left:1em">',
+	"}": "</span>}",
+	"]": "</span>]",
+	",": ",<br>",
+	":": ": ",
+};
+const formatBody = [
+	// Keep the generated HTML on one source line so blank lines cannot escape
+	// its Markdown raw-HTML block and activate Markdown links or images.
+	'{{ define "text" }}',
+	'{{ html . | replace "\\r\\n" "<br>" | replace "\\n" "<br>" | replace "\\r" "<br>" }}',
+	"{{ end }}",
+	'{{ define "body" }}',
+	"{{ $source := trim . }}",
+	'{{ if and (or (hasPrefix "{" $source) (hasPrefix "[" $source)) (ne (fromJson $source) nil) }}',
+	`{{ $compact := regexReplaceAll ${JSON.stringify(`(${jsonString})|[ \\t\\n\\r]+`)} $source "$1" }}`,
+	`{{ $tokens := regexReplaceAll ${JSON.stringify(structuralTokens)} $compact ${JSON.stringify("$1" + marker + "$3" + marker)} }}`,
+	"{{ html $tokens",
+	...Object.entries(jsonLayout).map(
+		([token, markup]) =>
+			` | replace ${JSON.stringify(marker + token + marker)} ${JSON.stringify(markup)}`,
+	),
+	` | replace ${JSON.stringify(marker)} "" }}`,
+	"{{ else }}",
+	'{{ template "text" . }}',
+	"{{ end }}{{ end }}",
+].join("");
+const logCell = [
+	formatBody,
+	"{{ $message := or .log_message .log_msg .nested_error .nested_exception (__line__) }}",
+	'{{ $short := printf "%.400s" $message }}',
+	'{{ $preview := regexReplaceAll "(?s)^(([^\\n]*\\n){5}[^\\n]*)\\n.*$" $short "${1}" }}',
+	"{{ $truncated := ne $preview $message }}",
+	'<div><div>{{ if .original_action }}{{ template "text" $preview }}{{ else }}{{ template "body" $preview }}{{ end }}{{ if $truncated }}…{{ end }}</div>',
+	"{{ if and (not .original_action) (or .event_has_details $truncated) }}",
+	'<details><summary>Vis hele logghendelsen</summary><div style="font-family:monospace">{{ template "body" (__line__) }}</div></details>',
+	"{{ end }}</div>",
+].join("");
 
 export const serviceErrorEventsQuery = `${serviceErrors(grafanaVariable("service:doublequote"))}
 ${eventLocator}
@@ -101,11 +147,9 @@ ${runtimeTraceLabels}
 | label_format event_summary=\`{{ trimPrefix " · " .event_summary }}\`
 ${eventWindowLabels}
 ${logMessageParser}
-| label_format trace_action=\`{{ if .safe_trace_id }}Åpne spor{{ end }}\`, original_action=\`${extraFields}\`
-| label_format message_style=\`${messageCellStyle}\`
-${messageLine}
-| label_format original_action=\`{{ if or .original_action (ne (__line__) (printf "%.400s" (__line__))) (gt (count "\\n" (__line__)) 5) }}Vis original{{ end }}\`
-| line_format \`${preview}{{ if or (ne (__line__) (printf "%.400s" (__line__))) (gt (count "\\n" (__line__)) 5) }}…{{ end }}\`
+| label_format trace_action=\`{{ if .safe_trace_id }}Åpne trace{{ end }}\`, original_action=\`${largeOriginal}\`
+| label_format event_has_details=\`${extraFields}\`, message_style=\`${messageCellStyle}\`
+| line_format \`${logCell}\`
 | drop __error__, __error_details__
 | keep service_name, event_summary, event_nanos, event_from, event_to, event_pod, event_container, safe_trace_id, trace_action, original_action, message_style
 | drop event_summary="", original_action="", trace_action=""`;
@@ -163,7 +207,7 @@ export const serviceErrorEventsPanel = () => {
 			id: 44,
 			title: "Siste serverfeil",
 			description:
-				"De 50 nyeste serverfeilene for tjenesten i valgt tidsrom. Meldingen vises direkte. Hendelse viser opplysninger som appen har logget om feilen. Vis original åpner hele logglinjen når den har flere felt eller trenger mer plass. Flere linjer fra samme kilde på samme nanosekund vises sammen.",
+				"De 50 nyeste serverfeilene for tjenesten i valgt tidsrom. Meldingen vises direkte. Hendelse viser opplysninger som appen har logget om feilen. Vis hele logghendelsen utvider raden når den har flere felt eller meldingen er forkortet. Svært store eller komplekse hendelser åpnes i egen loggvisning. Der kan flere linjer fra samme kilde på samme nanosekund vises sammen.",
 			links: [
 				dataLink(
 					"Les serverfeil i hele tidsrommet",
@@ -247,29 +291,22 @@ export const serviceErrorEventsPanel = () => {
 								matcher: { id: "byName", options: field },
 								properties: [{ id: "custom.hideFrom.viz", value: true }],
 							})),
-							column("Time", "Tidspunkt", 165),
-							// Dynamic height fits the rendered JSON and wrapped text to each
-							// row. Only Grafana's formatted timestamp uses the Markdown cell.
+							column("Time", "Tidspunkt", 112),
+							column("Line", "Loggmelding"),
 							{
-								matcher: { id: "byName", options: "Time" },
+								matcher: { id: "byName", options: "Line" },
 								properties: [
 									{
 										id: "custom.cellOptions",
 										value: { type: "markdown", dynamicHeight: true },
 									},
-								],
-							},
-							column("Line", "Loggmelding"),
-							{
-								matcher: { id: "byName", options: "Line" },
-								properties: [
-									{ id: "custom.cellOptions", value: { type: "json-view" } },
 									{ id: "custom.styleField", value: "message_style" },
+									{ id: "custom.minWidth", value: 220 },
 								],
 							},
 							column("event_summary", "Hendelse", 180),
-							column("original_action", "Detaljer", 100),
-							column("trace_action", "Spor", 90),
+							column("original_action", "Stor hendelse", 145),
+							column("trace_action", "Trace", 90),
 							{
 								matcher: { id: "byName", options: "event_summary" },
 								properties: [{ id: "noValue", value: "" }],
@@ -281,7 +318,12 @@ export const serviceErrorEventsPanel = () => {
 									{ id: "noValue", value: "" },
 									{
 										id: "links",
-										value: [dataLink("Vis original", serviceRawEventLink())],
+										value: [
+											dataLink(
+												"Åpne hele logghendelsen",
+												serviceRawEventLink(),
+											),
+										],
 									},
 								],
 							},
@@ -294,7 +336,7 @@ export const serviceErrorEventsPanel = () => {
 										id: "links",
 										value: [
 											dataLink(
-												"Åpne spor",
+												"Åpne trace",
 												traceDataLink(
 													rowField("safe_trace_id"),
 													PROD_TEMPO_DATASOURCE_UID,

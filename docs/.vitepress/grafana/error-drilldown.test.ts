@@ -887,7 +887,7 @@ describe("feiloversikt-dashboard", () => {
 		);
 	});
 
-	test("trace-lenken åpner ett konkret spor i Explore med riktig miljø og tidsrom", () => {
+	test("trace-lenken åpner én konkret trace i Explore med riktig miljø og tidsrom", () => {
 		const rowValue = `\${__value.raw}`;
 		const link = traceDataLink(rowValue);
 		const url = new URL(link, "https://grafana.test");

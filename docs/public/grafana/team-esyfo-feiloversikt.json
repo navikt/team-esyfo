@@ -30,7 +30,7 @@
       }
     ],
     "cursorSync": "Off",
-    "description": "Finn hvor feilene skjer, hva som feiler og veien videre til logger, APM og tracing. Feil i tjenestene og nettleseren har hvert sitt utvalg.",
+    "description": "Finn hvor feilene skjer, hva som feiler og veien videre til logger, APM og traces. Feil i tjenestene og nettleseren har hvert sitt utvalg.",
     "editable": false,
     "elements": {
       "panel-1": {
@@ -657,7 +657,7 @@
               ]
             }
           },
-          "description": "Utvalg fra de 100 nyeste loggede feilene med trace-ID for tjenestene valgt i filteret. Velg Vis hendelser på en feilgruppe for bare den gruppens hendelser. Logger med samme trace viser alle nivåer på tvers av tjenestene; Åpne trace krever at sporet er lagret. Identiske feil i samme trace er slått sammen.",
+          "description": "Utvalg fra de 100 nyeste loggede feilene med trace-ID for tjenestene valgt i filteret. Velg Vis hendelser på en feilgruppe for bare den gruppens hendelser. Logger med samme trace viser alle nivåer på tvers av tjenestene. Åpne trace krever at Tempo har en trace med denne ID-en. Identiske feil i samme trace er slått sammen.",
           "id": 3,
           "links": [
             {
@@ -1480,7 +1480,7 @@
                       "text": "prod-gcp",
                       "value": "prod"
                     },
-                    "description": "Miljø for feil i tjenestene, tracing og loggdata. Gjelder ikke nettleserfeil.",
+                    "description": "Miljø for feil i tjenestene, traces og loggdata. Gjelder ikke nettleserfeil.",
                     "hide": "dontHide",
                     "includeAll": false,
                     "label": "Miljø",
@@ -1756,7 +1756,7 @@
       },
       {
         "type": "link",
-        "title": "Kildeversjon 1d5e73f95a",
+        "title": "Kildeversjon d3588dc6dd",
         "icon": "external link",
         "tooltip": "Sammenlign kildeversjonen med JSON-filen på main. Ulik versjon betyr at denne importen avviker fra main.",
         "tags": [],

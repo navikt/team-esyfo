@@ -30,11 +30,13 @@ ${forwardedBrowserLogFilter}
 | event_type="api_request_rejected" or (service_name="esyfo-narmesteleder" and legacy_system_denial!="")`;
 
 // The overview and its drilldown must agree on which observations are from prod.
-export const browserEnvironmentPipeline = `| logfmt type, app_namespace, app_environment
+export const browserEnvironmentLogfmt = (withMessage = false) => `| logfmt type, app_namespace, app_environment${withMessage ? ", value" : ""}
 | label_format browser_parse_error=\`{{ .__error__ }}\`
 | drop __error__, __error_details__
 | app_namespace="" or app_namespace="team-esyfo"
 | label_format browser_environment=\`{{ if and (eq .browser_parse_error "") (eq .app_namespace "team-esyfo") (or (eq .app_environment "prod-gcp") (eq .app_environment "dev-gcp")) }}{{ .app_environment }}{{ else }}ukjent{{ end }}\``;
+
+export const browserEnvironmentPipeline = browserEnvironmentLogfmt();
 
 export const logMessageParser =
 	'| json log_message="message", log_msg="msg", nested_error="err.message", nested_exception="exception.message"';

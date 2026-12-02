@@ -30,6 +30,7 @@ import {
 import {
 	apmDataLink,
 	errorTraceDataLink,
+	lokiExploreDataLink,
 	runtimeLogsDataLink,
 } from "./runtime-links.ts";
 import {
@@ -37,6 +38,8 @@ import {
 	meroppfolgingBrowserService,
 	meroppfolgingUnknownBrowserCountQuery,
 	selectedBrowserErrorCountQuery,
+	selectedBrowserGroupMessagesQuery,
+	selectedBrowserGroupsQuery,
 } from "./control-room-logql.ts";
 import {
 	serviceErrorEventsPanel,
@@ -49,7 +52,7 @@ import {
 	serviceLogScopePattern,
 	serviceLogsPanel,
 } from "./control-room-logs.ts";
-import { ERROR_DASHBOARD_UID } from "./error-drilldown.ts";
+import { ERROR_DASHBOARD_UID, tablePanel } from "./error-drilldown.ts";
 import { runtimeErrorPipeline } from "./runtime-logql.ts";
 
 export { apmDataLink, runtimeLogsDataLink } from "./runtime-links.ts";
@@ -84,6 +87,12 @@ export const DESERIALIZATION_ERROR_METRIC =
 	"syfo_oppfolgingsplan_backend_sykmelding_deserialization_error_total";
 export const TEXAS_ERRORS_METRIC = "texas_handler_errors_total";
 
+export const serviceInvestigationDataLink = (
+	service: string,
+	panel?: 36 | 37 | 44 | 46 | 50,
+) =>
+	`/d/${CONTROL_ROOM_UID}?orgId=1&from=${FROM}&to=${TO}&dtab=${encodeURIComponent(SERVICE_TAB_TITLE.replaceAll(" ", "-"))}&var-service=${service}${panel ? `&viewPanel=panel-${panel}` : ""}`;
+
 const configuredBrowserSurfaces = controlRoomBrowserSurfaces.filter(
 	({ currentImplementation }) => currentImplementation.state === "configured",
 );
@@ -98,7 +107,7 @@ export const browserScopeByServiceQuery = controlRoomApplications
 		const configured = surface?.currentImplementation.state === "configured";
 		const state = configured ? -1 : surface ? -2 : -3;
 		const href = configured
-			? apmDataLink(surface.browserIdentity.serviceName, "prod", "issues")
+			? serviceInvestigationDataLink(runtime.name, 50)
 			: BROWSER_RUNBOOK_URL;
 		return `label_replace(label_replace(vector(${state}), "service_name", "${runtime.name}", "", ".*"), "browser_link", "${href}", "", ".*")`;
 	})
@@ -301,26 +310,20 @@ export const dinesykmeldteOutcomeRateQuery = `${dinesykmeldteTrafficRateQuery} o
 export const errorDashboardDataLink = (service: string) =>
 	`/d/team-esyfo-feiloversikt/team-esyfo-feiloversikt?orgId=1&from=${FROM}&to=${TO}&var-runtime_environment=prod&var-app=${service}`;
 
-export const serviceInvestigationDataLink = (
-	service: string,
-	panel?: 36 | 37 | 44 | 46,
-) =>
-	`/d/${CONTROL_ROOM_UID}?orgId=1&from=${FROM}&to=${TO}&dtab=${encodeURIComponent(SERVICE_TAB_TITLE.replaceAll(" ", "-"))}&var-service=${service}${panel ? `&viewPanel=panel-${panel}` : ""}`;
-
 export const serviceLogsLink = (service: string, pod?: string) =>
 	`${serviceInvestigationDataLink(service, 46)}&var-${serviceLogScope}=${pod === undefined ? "Alle%20podder" : `Pod%20${pod}`}`;
 
 const servicePanelLink = (
 	title: string,
 	service: string,
-	panel?: 36 | 37 | 44,
+	panel?: 36 | 37 | 44 | 50,
 ) => ({
 	...dataLink(title, serviceInvestigationDataLink(service, panel)),
 	targetBlank: false,
 });
 
 const traceLinks = (service: string) => [
-	dataLink("Spor i NAIS APM", apmDataLink(service, "prod", "traces")),
+	dataLink("Traces i NAIS APM", apmDataLink(service, "prod", "traces")),
 ];
 const diagnosticLinks = (runbook: string, issue: string) => [
 	dataLink("Tjenestens runbook", runbook),
@@ -402,20 +405,25 @@ const queryGroup = (
 
 // Each service gets one slim navigation row, including when its profile has no traces.
 const serviceNavigationGroups = [
-	{ id: 47, applications: controlRoomTraceApplications, hasTraces: true },
-	{
-		id: 48,
-		applications: controlRoomApplications.filter(
-			(application) => !controlRoomTraceApplications.includes(application),
-		),
-		hasTraces: false,
-	},
-].filter(({ applications }) => applications.length > 0);
+	{ id: 47, hasTraces: true, hasBrowser: false },
+	{ id: 48, hasTraces: false, hasBrowser: false },
+	{ id: 51, hasTraces: true, hasBrowser: true },
+	{ id: 52, hasTraces: false, hasBrowser: true },
+].map((group) => ({
+	...group,
+	applications: controlRoomApplications.filter((app) =>
+		controlRoomTraceApplications.includes(app) === group.hasTraces &&
+		configuredBrowserSurfaces.some(({ runtimeRef }) => runtimeRef === app.id) === group.hasBrowser
+	),
+})).filter(({ applications }) => applications.length > 0);
 
-const serviceNavigationPanel = (id: number, hasTraces: boolean) => {
+const serviceNavigationPanel = (id: number, hasTraces: boolean, hasBrowser: boolean) => {
 	const links = [`[Åpne NAIS APM](${apmDataLink(SERVICE_VARIABLE)})`];
 	if (hasTraces) {
-		links.push(`[Se alle spor](${apmDataLink(SERVICE_VARIABLE, "prod", "traces")})`);
+		links.push(`[Se alle traces](${apmDataLink(SERVICE_VARIABLE, "prod", "traces")})`);
+	}
+	if (hasBrowser) {
+		links.push(`[Åpne NAIS Issues](${apmDataLink(SERVICE_VARIABLE, "prod", "issues")})`);
 	}
 	return {
 		kind: "Panel",
@@ -753,7 +761,7 @@ const fleetTablePanel = () => {
 				],
 			),
 			description:
-				"Alle operative produksjonstjenester fra inventaret, også når målinger mangler. Kall, logghendelser og omstarter gjelder valgt tidsrom. Replikaer og HTTP-målinger er tilstand ved periodens slutt. HTTP-målinger viser tilstedeværelse av måleserier, ikke siste kall. Ingen nyere data kan skyldes lite trafikk eller manglende innsamling; det påviser ikke en feil. Bakgrunnstjenester har ikke HTTP-kontrakt. Manglende tall er ukjent, ikke null. Tellere vises avrundet; Prometheus-estimater er ikke en eksakt hendelseslogg. Tjenestenavnet åpner driftsbildet. Klikk et tall for serverhendelser, nettleserens feilgrupper, spor eller avslutningsårsaker. Nettleserfeil teller Faro-unntak med bekreftet produksjonsmiljø. NAIS Issues grupperer disse og kan også vise serverfeil. Ingen treff gjelder søket i valgt tidsrom. Ved en spørringsfeil er signalet ukjent.",
+				"Alle operative produksjonstjenester fra inventaret, også når målinger mangler. Kall, logghendelser og omstarter gjelder valgt tidsrom. Replikaer og HTTP-målinger er tilstand ved periodens slutt. HTTP-målinger viser tilstedeværelse av måleserier, ikke siste kall. Ingen nyere data kan skyldes lite trafikk eller manglende innsamling; det påviser ikke en feil. Bakgrunnstjenester har ikke HTTP-kontrakt. Manglende tall er ukjent, ikke null. Tellere vises avrundet; Prometheus-estimater er ikke en eksakt hendelseslogg. Tjenestenavnet åpner driftsbildet. Klikk et tall for serverhendelser, nettleserens feilgrupper, traces eller avslutningsårsaker. Nettleserfeil teller Faro-unntak med bekreftet produksjonsmiljø. Nettlesertallet åpner feilgruppene for tjenesten. Ingen treff gjelder søket i valgt tidsrom. Ved en spørringsfeil er signalet ukjent.",
 			id: 10,
 			links: [dataLink("HTTP/runtime-runbook", RUNTIME_RUNBOOK_URL)],
 			title: "Tjenester i produksjon",
@@ -819,7 +827,7 @@ const fleetTablePanel = () => {
 									},
 									{
 										id: "links",
-										value: [dataLink("Undersøk nettleserfeil", BROWSER_LINK)],
+										value: [{ ...dataLink("Undersøk nettleserfeil", BROWSER_LINK), targetBlank: false }],
 									},
 								],
 							},
@@ -830,7 +838,7 @@ const fleetTablePanel = () => {
 										id: "links",
 										value: [
 											dataLink(
-												"Feilmarkerte serverspor",
+												"Traces med feilmarkerte serverkall",
 												errorTraceDataLink(ROW_SERVICE),
 											),
 										],
@@ -1195,6 +1203,10 @@ const serviceCondition = (
 		],
 	},
 });
+const configuredBrowserCondition = serviceCondition(
+	"matches",
+	`^(${configuredBrowserSurfaces.map(({ browserIdentity }) => browserIdentity.serviceName).join("|")})$`,
+);
 const errorCardsLayout = {
 	kind: "AutoGridLayout",
 	spec: {
@@ -1211,10 +1223,7 @@ const errorCardsLayout = {
 				kind: "AutoGridLayoutItem",
 				spec: {
 					element: { kind: "ElementReference", name: "panel-40" },
-					conditionalRendering: serviceCondition(
-						"matches",
-						`^(${configuredBrowserSurfaces.map(({ browserIdentity }) => browserIdentity.serviceName).join("|")})$`,
-					),
+					conditionalRendering: configuredBrowserCondition,
 				},
 			},
 			{
@@ -1290,13 +1299,13 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 		annotations: [],
 		cursorSync: "Off",
 		description:
-			"Produksjonsoversikt for Team eSyfo: observerte feil, omstarter, replikaer og måledata. Finn tjenesten og gå videre til APM, tracing, feilgrupper eller logger.",
+			"Produksjonsoversikt for Team eSyfo: observerte feil, omstarter, replikaer og måledata. Finn tjenesten og gå videre til APM, traces, feilgrupper eller logger.",
 		editable: false,
 		elements: {
 			...Object.fromEntries(
-				serviceNavigationGroups.map(({ id, hasTraces }) => [
+				serviceNavigationGroups.map(({ id, hasTraces, hasBrowser }) => [
 					`panel-${id}`,
-					serviceNavigationPanel(id, hasTraces),
+					serviceNavigationPanel(id, hasTraces, hasBrowser),
 				]),
 			),
 			"panel-2": statPanel({
@@ -1451,18 +1460,32 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 				id: 40,
 				title: "Nettleserfeil",
 				description:
-					"Antall Faro-unntak med bekreftet produksjonsmiljø i valgt tidsrom. Klikk tallet for NAIS Issues, som grupperer hendelser og åpner med alle feilkilder. Velg Browser for nettlesergruppene. Ingen treff kan også skyldes manglende nettlesertelemetri.",
+					"Antall Faro-unntak med bekreftet produksjonsmiljø i valgt tidsrom. Klikk tallet for feilgruppene rett nedenfor. Ingen treff kan også skyldes manglende nettlesertelemetri.",
 				query: lokiQuery("Nettleserfeil", selectedBrowserErrorCountQuery),
 				unit: "short",
 				thresholds: deviationThresholds,
 				decimals: 0,
 				noValue: "Ingen treff",
 				dataLinks: [
-					dataLink(
-						"Åpne NAIS Issues",
-						apmDataLink(SERVICE_VARIABLE, "prod", "issues"),
-					),
+					servicePanelLink("Vis nettleserfeil", SERVICE_VARIABLE, 50),
 				],
+			}),
+			"panel-50": tablePanel({
+				id: 50,
+				title: `Nettleserfeil i produksjon · ${SERVICE_VARIABLE}`,
+				description: "Fordeling av hendelsene i nettleserkortet for valgt tidsrom. Les hendelser viser meldingene i én gruppe. I NAIS Issues kan du velge Browser for å se stacktraces og berørte økter.",
+				refId: "Nettlesergrupper",
+				expr: selectedBrowserGroupsQuery,
+				renameByName: {},
+				displayNames: {
+					browser_group: "Feilgruppe",
+					browser_type_display: "JavaScript-type",
+					action: "Detaljer",
+				},
+				indexByName: { browser_group: 0, browser_type_display: 1, "Value #Nettlesergrupper": 2, action: 3 },
+				actionLinks: [dataLink("Les hendelser", lokiExploreDataLink(selectedBrowserGroupMessagesQuery))],
+				panelLinks: [dataLink("Åpne NAIS Issues", apmDataLink(SERVICE_VARIABLE, "prod", "issues"))],
+				widths: { browser_type_display: 180, action: 132 },
 			}),
 			"panel-49": statPanel({
 				id: 49,
@@ -1725,12 +1748,17 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 									rows: [
 										...serviceNavigationGroups.map(({ id, applications }) =>
 											detailSection(
-												"APM og spor",
+												"APM og traces",
 												[layoutItem(`panel-${id}`, 0, 0, 24, 2)],
 												serviceCondition("matches", applicationRegex(applications)),
 											),
 										),
 										detailSection("Feil", errorCardsLayout),
+										detailSection(
+											"Nettleserhendelser",
+											[layoutItem("panel-50", 0, 0, 24, 7)],
+											configuredBrowserCondition,
+										),
 										detailSection("Serverhendelser", [
 											layoutItem("panel-44", 0, 0, 24, 9),
 										]),

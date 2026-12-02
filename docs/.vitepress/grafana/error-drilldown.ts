@@ -248,11 +248,13 @@ ${safeLabel("safe_trace_id", "trace_id", safeTraceIdPattern)}
 | label_format upstream_status_display=\`{{ if .safe_upstream_status }}{{ .safe_upstream_status }}{{ else }}—{{ end }}\`
 | label_format error_context=\`{{ .operation_display }}\``;
 
+export const browserTypeLabels = `${safeLabel("safe_browser_type", "type", safeBrowserTypePattern)}
+| label_format browser_type_display=\`{{ if .safe_browser_type }}{{ .safe_browser_type }}{{ else }}Annen / ikke oppgitt{{ end }}\``;
+
 const browserTypePipeline = `${browserEnvironmentPipeline}
 | label_format browser_environment_display=\`{{ if eq .browser_environment "prod-gcp" }}Produksjon{{ else if eq .browser_environment "dev-gcp" }}Test{{ else }}Ukjent{{ end }}\`
 | label_format browser_apm_path=\`/a/nais-apm-app/services/team-esyfo/{{ .service_name }}?tab=frontend{{ if eq .browser_environment "prod-gcp" }}&environment=prod{{ else if eq .browser_environment "dev-gcp" }}&environment=dev{{ end }}\`
-${safeLabel("safe_browser_type", "type", safeBrowserTypePattern)}
-| label_format browser_type_display=\`{{ if .safe_browser_type }}{{ .safe_browser_type }}{{ else }}Annen / ikke oppgitt{{ end }}\``;
+${browserTypeLabels}`;
 
 const runtimeLevelLabel =
 	"| label_format error_level=`{{ .detected_level | lower }}`";
@@ -643,6 +645,7 @@ export const tablePanel = ({
 	panelLinks = [],
 	widths = {},
 	hiddenFields = [],
+	displayNames = {},
 }: {
 	id: number;
 	title: string;
@@ -655,6 +658,7 @@ export const tablePanel = ({
 	panelLinks?: Array<Record<string, unknown>>;
 	widths?: Record<string, number>;
 	hiddenFields?: string[];
+	displayNames?: Record<string, string>;
 }) => ({
 	kind: "Panel",
 	spec: {
@@ -683,6 +687,10 @@ export const tablePanel = ({
 						unit: "locale",
 					},
 					overrides: [
+						...Object.entries(displayNames).map(([field, name]) => ({
+							matcher: { id: "byName", options: field },
+							properties: [{ id: "displayName", value: name }],
+						})),
 						...hiddenFields.map((field) => ({
 							matcher: { id: "byName", options: field },
 							properties: [{ id: "custom.hideFrom.viz", value: true }],
@@ -809,7 +817,7 @@ export const tracedErrorsPanel = () => ({
 				},
 			],
 		),
-		description: `Utvalg fra de ${RECENT_RUNTIME_EVENT_LIMIT} nyeste loggede feilene med trace-ID for tjenestene valgt i filteret. Velg Vis hendelser på en feilgruppe for bare den gruppens hendelser. Logger med samme trace viser alle nivåer på tvers av tjenestene; Åpne trace krever at sporet er lagret. Identiske feil i samme trace er slått sammen.`,
+		description: `Utvalg fra de ${RECENT_RUNTIME_EVENT_LIMIT} nyeste loggede feilene med trace-ID for tjenestene valgt i filteret. Velg Vis hendelser på en feilgruppe for bare den gruppens hendelser. Logger med samme trace viser alle nivåer på tvers av tjenestene. Åpne trace krever at Tempo har en trace med denne ID-en. Identiske feil i samme trace er slått sammen.`,
 		id: 3,
 		links: runtimePanelLinks(),
 		title: "Siste feil med trace · valgt tjenesteutvalg",
@@ -931,7 +939,7 @@ export const runtimeVariables = () => [
 			allowCustomValue: false,
 			current: { text: "prod-gcp", value: "prod" },
 			description:
-				"Miljø for feil i tjenestene, tracing og loggdata. Gjelder ikke nettleserfeil.",
+				"Miljø for feil i tjenestene, traces og loggdata. Gjelder ikke nettleserfeil.",
 			hide: "dontHide",
 			includeAll: false,
 			label: "Miljø",
@@ -1014,7 +1022,7 @@ export const buildErrorDashboard = (): GrafanaDashboardResource => withSourceVer
 		],
 		cursorSync: "Off",
 		description:
-			"Finn hvor feilene skjer, hva som feiler og veien videre til logger, APM og tracing. Feil i tjenestene og nettleseren har hvert sitt utvalg.",
+			"Finn hvor feilene skjer, hva som feiler og veien videre til logger, APM og traces. Feil i tjenestene og nettleseren har hvert sitt utvalg.",
 		editable: false,
 		elements: {
 			"panel-1": runtimeTrendPanel(),
