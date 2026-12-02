@@ -52,13 +52,15 @@ Panelbeskrivelser og lenker til kontrakt og runbook ligger i panelmenyene. Dashb
 - Runtime-miljø er single-select uten `All`. Grafana viser `prod-gcp`/`dev-gcp`, mens Loki bruker `prod`/`dev`. Queryene bruker ankret eksaktmatch på `k8s_cluster_name`; `prod-fss` er ikke med.
 - Runtimefeil kommer fra Loki-datasource `PEA2100DC89AE9FE2` og filtreres positivt på structured metadata `detected_level=error|critical|fatal`.
 - Faro-strømmer utelates fra serverfeil. Logger som browseren har videresendt via `next-logger` og merket `x_isFrontend=true`, ekskluderes både når markøren finnes som Loki-metadata og når den bare finnes i JSON-linjen. Ikke-JSON runtime-logger beholdes i trend og hovedtelling.
-- Nettleserfeil kommer fra Faro-strømmen `kind=exception`. Flatevelgeren inneholder bare de fem flatene med konfigurert telemetry. `app_namespace=team-esyfo` sammen med `app_environment=prod-gcp|dev-gcp` gir verifisert miljø; manglende eller ikke-parsebare metadata beholdes som **Ukjent**. Et eksplisitt annet namespace ekskluderes.
+- Nettleserfeil kommer fra Faro-strømmen `kind=exception`. Flatevelgeren inneholder flatene med konfigurert nettlesermåling. `app_namespace=team-esyfo` sammen med `app_environment=prod-gcp|dev-gcp` gir verifisert miljø; manglende eller ikke-parsebare metadata beholdes som **Ukjent**. Et eksplisitt annet namespace ekskluderes.
 - Trace-datakilden avledes skjult fra kjøremiljøet: `prod-gcp-tempo` (`P8A28344D07741F8D`) for prod og `dev-gcp-tempo` (`P95CC91DC09CABFC8`) for dev.
 - Dashboard-UID er `team-esyfo-feiloversikt`, og ressursen skal ligge i Team eSyfo-mappen med UID `K-1b-N_4k`.
 
 Overgangstilstander står synlig i runtime-velgeren. Det gjør at `esyfovarsel` kan følges under migreringen til `syfo-budstikka`.
 
 En aggregert kontroll 9. september 2026 bekreftet produksjonsmetadata for `aktivitetskrav-frontend`, `dialogmote-frontend`, `dinesykmeldte` og `syfo-oppfolgingsplan-frontend`. Samme vindu inneholdt også hendelser uten miljø, særlig fra `meroppfolging-frontend`. Derfor filtrerer vi ikke slike hendelser bort eller antar at de er fra produksjon. Nettleserens gruppelogglink bevarer både valgt feiltype og radens klassifiserte miljø.
+
+`meroppfolging-frontend` sender miljønavnet som Faro-versjon. Klienten angir verken `app.namespace` eller `app.environment`. Hendelser uten verifiserte miljømetadata kan finnes under **Ukjent** i Feiloversikt selv når Kontrollrommets produksjonstall viser **Ingen treff**. [Faro-oppsettet i meroppfolging-frontend](https://github.com/navikt/meroppfolging-frontend/blob/37a8b5ad6bbc93f7a178c6c8ea456756fd3312c8/src/libs/faro/faro.ts)
 
 Grafanas radlenker bruker cellens formaterte verdi. Derfor lages **Produksjon**, **Test** og **Ukjent** i den felles LogQL-pipelinen, ikke som separate value mappings i panelet. Telling og loggsøk matcher dermed samme verdi. Miljøvelgeren filtrerer fortsatt på normalisert `prod-gcp`, `dev-gcp` og `ukjent`.
 

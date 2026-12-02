@@ -8,10 +8,14 @@ Kontrollrommet viser teamets tjenester i produksjon. I **Oversikt** kan du klikk
 
 | I tjenesteraden | Dette åpnes i samme tidsrom |
 |---|---|
-| Serverloggfeil | **Siste serverfeil** for tjenesten. Les tidspunkt, hendelse og tilgjengelige tekniske detaljer. Fra en rad kan du åpne meldingen, den formaterte originalen eller et tilgjengelig spor. Listen viser de 50 nyeste treffene. |
-| Nettleserfeil | **Issues** i NAIS APM for nettleserflaten. Der er like feil samlet, med forekomster, berørte økter og stack når den finnes. En økt kan ha flere hendelser. |
+| Serverloggfeil | **Siste serverfeil** for tjenesten. Les meldingen direkte i raden. Når appen oppgir hendelsestype, operasjon eller HTTP-status, står det ved siden av. **Åpne spor** følger en gyldig spor-ID fra raden. Listen viser de 50 nyeste treffene. |
+| Nettleserfeil | **Issues** i NAIS APM for nettleserflaten. Der er like feil samlet, med forekomster, berørte økter og stack når den finnes. En økt kan ha flere hendelser. For meroppfølging viser tjenestefanen også **Nettleserfeil · ukjent miljø**. Klikk på tallet for å se fordelingen per feiltype. |
 | Feilmarkerte kall | **Traces** i NAIS APM, filtrert til feilmarkerte serverspor for tjenesten. |
 | Omstarter | Podtabellen med observerte avslutningsårsaker, siste avslutning og exit-kode. Podnavnet åpner loggene for podden. |
+
+Øverst i **Undersøk en tjeneste** åpner **Åpne NAIS APM** tjenestens side i produksjon. **Se alle spor** åpner Traces med samme tjeneste og tidsrom. Her finner du også klientkall og asynkrone operasjoner når tjenesten har sendt slike spor.
+
+**Siste serverfeil** henter meldingen fra `message`, `msg`, `err.message` eller `exception.message`. Vanlige tekstlogger vises som de er. Et kort JSON-objekt uten meldingsfelt vises med innrykk. Forhåndsvisningen viser inntil 400 tegn og seks tekstlinjer. **Vis original** vises når teksten er forkortet eller originalen har flere felt, for eksempel en stacktrace.
 
 I tjenestefanen åpner **Les serverlogger** de 200 nyeste linjene på alle nivåer i samme tidsrom. Tekstlinjer beholder linjeskift, og JSON uten eget meldingsfelt vises med innrykk. Når du åpner en feilrad, finner Grafana linjene med samme nanosekund, pod og container. Dersom flere linjer har alle tre verdiene felles, vises de sammen. Tjenestefanen har en lokal tjenestevelger. Her finnes også replikaer, HTTP-målinger for servere og teamets egne signaler for meldingsbehandling, jobber og avhengigheter. Tidsvelgeren gjelder begge fanene. Oversikten beholder alle forventede tjenester også når målinger mangler.
 

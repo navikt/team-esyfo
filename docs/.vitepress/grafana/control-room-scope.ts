@@ -44,6 +44,14 @@ export const controlRoomServerApplications = controlRoomApplications.filter(
 	},
 );
 
+export const controlRoomTraceApplications = controlRoomApplications.filter(
+	({ coverageProfile, runtime }) =>
+		coverageProfileById.get(coverageProfile)?.requiredSignals.includes("traces") ||
+		// The legacy worker's production manifest enables Java auto-instrumentation.
+		// https://github.com/navikt/esyfovarsel/blob/d5ab16767db43fb4cec3f37565a3a57d011431d1/nais/nais-prod.yaml#L46-L48
+		runtime.name === "esyfovarsel",
+);
+
 export const controlRoomSunsetApplications =
 	runtimeInventory.applications.filter(
 		({ lifecycle }) =>

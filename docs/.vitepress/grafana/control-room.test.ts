@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runtimeInventory } from "../runtime/inventory.ts";
+import { buildErrorDashboard } from "./error-drilldown.ts";
 import { isCurrentLifecycle } from "../runtime/lifecycle.ts";
 import {
 	AVAILABLE_REPLICAS_METRIC,
@@ -71,6 +72,7 @@ import {
 	controlRoomBrowserSurfaces,
 	controlRoomServerApplications,
 	controlRoomSunsetApplications,
+	controlRoomTraceApplications,
 	DESERIALIZATION_RUNBOOK_URL,
 	MOTEBEHOV_RUNBOOK_URL,
 	PIPELINE_RUNBOOK_URL,
@@ -79,6 +81,7 @@ import {
 } from "./control-room-scope.ts";
 import {
 	browserErrorsByServiceQuery,
+	meroppfolgingUnknownBrowserCountQuery,
 	selectedBrowserErrorCountQuery,
 } from "./control-room-logql.ts";
 import {
@@ -255,7 +258,10 @@ test("bevarer identitet, produksjon og verifiserte datakilder", () => {
 			browserErrorsByServiceQuery,
 			selectedBrowserErrorCountQuery,
 		].includes(spec.expr);
-		if (browserQuery) {
+		const unknownBrowserQuery = spec.expr === meroppfolgingUnknownBrowserCountQuery;
+		if (unknownBrowserQuery) {
+			assert.match(spec.expr, /browser_environment="ukjent"/);
+		} else if (browserQuery) {
 			assert.match(spec.expr, /browser_environment="prod-gcp"/);
 		} else if (spec.expr !== browserScopeByServiceQuery) {
 			assert.match(spec.expr, /k8s_cluster_name="prod"/);
@@ -268,7 +274,7 @@ test("bevarer identitet, produksjon og verifiserte datakilder", () => {
 		} else {
 			assert.equal(query.group, "loki");
 			assert.equal(datasource.name, LOKI_DATASOURCE_UID);
-			if (!browserQuery)
+			if (!browserQuery && !unknownBrowserQuery)
 				assert.match(spec.expr, /service_namespace="team-esyfo"/);
 			assert.ok(!spec.expr.includes("$__rate_interval"));
 		}
@@ -414,8 +420,8 @@ test("viser fire felles oversiktskort og tjenestetabellen som standard", () => {
 	for (const id of ["panel-3", "panel-6", "panel-7"])
 		assert.equal(panels()[id], undefined);
 	assert.ok(
-		Object.values(panels()).every(
-			({ spec }) => spec.vizConfig.group !== "text",
+		overviewItems().every(
+			({ spec }) => panels()[spec.element.name].spec.vizConfig.group !== "text",
 		),
 	);
 	const serialized = serializeControlRoomDashboard();
@@ -469,6 +475,9 @@ test("viser HTTP etter inventarkontrakt og særdiagnostikk bare for riktig eier"
 		assert.deepEqual(
 			visible.sort(),
 			[
+				controlRoomTraceApplications.some((app) => app.runtime.name === runtime.name)
+					? "panel-47"
+					: "panel-48",
 				"panel-15",
 				"panel-37",
 				"panel-36",
@@ -481,10 +490,53 @@ test("viser HTTP etter inventarkontrakt og særdiagnostikk bare for riktig eier"
 					? ["panel-40"]
 					: []),
 				...(expectsHttp ? ["panel-12", "panel-13", "panel-14"] : []),
+				...(runtime.name === "meroppfolging-frontend" ? ["panel-49"] : []),
 				...(ownerPanels[runtime.name] ?? []),
 			].sort(),
 			runtime.name,
 		);
+	}
+});
+
+test("viser APM-oversikt og ufiltrert sporsøk øverst for valgt produksjonstjeneste", () => {
+	const rows = detailRows();
+	assert.equal(rows[0].spec.title, "APM og spor");
+	const navigation = rows.filter(({ spec }) => spec.title === "APM og spor");
+	const traceNames = new Set(
+		controlRoomTraceApplications.map(({ runtime }) => runtime.name),
+	);
+	for (const name of ["syfo-budstikka", "esyfovarsel", "esyfo-pdfgen"]) {
+		assert.ok(traceNames.has(name));
+	}
+	for (const { runtime } of controlRoomApplications) {
+		const selected = navigation.filter((row) =>
+			visibleForService(row.spec.conditionalRendering, runtime.name),
+		);
+		assert.equal(selected.length, 1, runtime.name);
+		const panel = panels()[selected[0].spec.layout.spec.items[0].spec.element.name].spec;
+		assert.equal(panel.vizConfig.group, "text");
+		assert.equal(panel.vizConfig.spec.options.mode, "markdown");
+		assert.deepEqual(panel.data.spec.queries, []);
+		const content = String(panel.vizConfig.spec.options.content)
+			.replaceAll(grafanaVariable("service:raw"), runtime.name)
+			.replaceAll(grafanaVariable("__from"), "1700000000000")
+			.replaceAll(grafanaVariable("__to"), "1700003600000");
+		const links = [...content.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)];
+		const traces = traceNames.has(runtime.name);
+		assert.deepEqual(
+			links.map(([, label]) => label),
+			traces ? ["Åpne NAIS APM", "Se alle spor"] : ["Åpne NAIS APM"],
+		);
+		for (const [, label, href] of links) {
+			const url = new URL(href, "https://grafana.nav.cloud.nais.io");
+			assert.equal(url.pathname, `/a/nais-apm-app/services/team-esyfo/${runtime.name}`);
+			assert.deepEqual(Object.fromEntries(url.searchParams), {
+				environment: "prod",
+				tab: label === "Se alle spor" ? "traces" : "overview",
+				from: "1700000000000",
+				to: "1700003600000",
+			});
+		}
 	}
 });
 
@@ -565,6 +617,28 @@ test("åpner riktig signal fra hver målecelle og bevarer tjeneste og tidsrom", 
 		assert.equal(url.searchParams.get("from"), "${__from}");
 		assert.equal(url.searchParams.get("to"), "${__to}");
 	}
+});
+
+test("åpner Feiloversikts nettleserpanel med meroppfølging, ukjent miljø og samme tidsrom", () => {
+	const card = panels()["panel-49"];
+	assert.deepEqual(expressions(card), [meroppfolgingUnknownBrowserCountQuery]);
+	const links = values(card, "url") as string[];
+	assert.equal(links.length, 1);
+	const url = new URL(links[0], "https://grafana.test");
+	const target = buildErrorDashboard();
+	assert.equal(url.pathname, `/d/${target.metadata.name}`);
+	const panelName = url.searchParams.get("viewPanel")!;
+	assert.ok(objects(target.spec.elements).some((entry) => panelName in entry));
+	const row = objects(target.spec.layout).find(({ title }) => title === "Nettleserfeil · eget utvalg")!;
+	assert.ok(objects(row.layout).some(({ name }) => name === panelName));
+	for (const [variable, value] of [["browser_app", "meroppfolging-frontend"], ["browser_environment", "ukjent"]]) {
+		assert.equal(url.searchParams.get(`var-${variable}`), value);
+		const option = objects(row.variables).find(({ name }) => name === variable)!;
+		assert.equal(option.skipUrlSync, false);
+		assert.ok(String(option.query).split(",").some((item) => item.split(" : ").at(-1) === value));
+	}
+	assert.equal(url.searchParams.get("from"), grafanaVariable("__from"));
+	assert.equal(url.searchParams.get("to"), grafanaVariable("__to"));
 });
 
 test("viser hele tjenestelisten uten sidebytte", () => {
@@ -817,7 +891,8 @@ test("viser samme nettleserkolonne for observerte hendelser og inventarets tre t
 	});
 	for (const [service, baseline] of [
 		["syfo-oppfolgingsplan-frontend", -1],
-		["lumi-dashboard", -2],
+		["lumi-dashboard", -1],
+		["bro-frontend", -2],
 		["esyfo-pdfgen", -3],
 	]) {
 		assert.ok(
@@ -1208,7 +1283,7 @@ test("holder Faro og serverfeil adskilt og persondata utenfor ressursen", () => 
 		expressions(buildControlRoomDashboard())
 			.filter((expr) => expr.includes('kind="exception"'))
 			.sort(),
-		[browserErrorsByServiceQuery, selectedBrowserErrorCountQuery].sort(),
+		[browserErrorsByServiceQuery, selectedBrowserErrorCountQuery, meroppfolgingUnknownBrowserCountQuery].sort(),
 	);
 	assert.ok(!panels()["panel-20"]);
 	assert.ok(serialized.includes('"autoRefresh": "2m"'));
@@ -1263,19 +1338,20 @@ test("viser feil fra Texas per identitetstilbyder med samme utvalg som varselet 
 
 test("har unik, deterministisk fanelayout uten overlapp eller foreldreløse paneler", () => {
 	const panelMap = panels();
-	assert.equal(Object.keys(panelMap).length, 25);
+	const navigationRows = detailRows().filter((row) => row.spec.title === "APM og spor");
+	assert.equal(Object.keys(panelMap).length, 26 + navigationRows.length);
 	const ids = Object.values(panelMap).map(({ spec }) => spec.id);
 	assert.equal(new Set(ids).size, ids.length);
 	const names: string[] = [];
 	const grids = [overviewItems()];
-	for (const [index, row] of detailRows().entries()) {
+	for (const row of detailRows()) {
 		assert.equal(row.kind, "RowsLayoutRow");
 		const layout = row.spec.layout;
-		if (index === 0) {
+		if (row.spec.title === "Feil") {
 			assert.equal(layout.kind, "AutoGridLayout");
-			assert.equal(layout.spec.maxColumnCount, 2);
+			assert.equal(layout.spec.maxColumnCount, 3);
 			const cards = layout.spec.items.map(({ spec }) => spec.element.name);
-			assert.deepEqual(cards, ["panel-15", "panel-40"]);
+			assert.deepEqual(cards, ["panel-15", "panel-40", "panel-49"]);
 			names.push(...cards);
 		} else {
 			assert.equal(layout.kind, "GridLayout");

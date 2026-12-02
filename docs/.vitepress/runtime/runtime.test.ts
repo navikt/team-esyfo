@@ -84,10 +84,63 @@ describe("runtimeinventar", () => {
 		}
 	});
 
+	test("knytter browser-SDK og tracingvalg til den kontrollerte kildekoden", () => {
+		const expected = new Map([
+			[
+				"aktivitetskrav-frontend",
+				["nais-apm", "0.7.3", "configured", "errors-as-exceptions"],
+			],
+			[
+				"dialogmote-frontend",
+				["nais-apm", "0.6.3", "configured", "errors-as-exceptions"],
+			],
+			[
+				"dinesykmeldte",
+				["nais-apm", "0.7.3", "disabled", "errors-as-exceptions"],
+			],
+			["lumi-dashboard", ["nais-apm", "0.7.3", "disabled", "disabled"]],
+			[
+				"meroppfolging-frontend",
+				["raw-faro", "^2.15.0", "configured", "disabled"],
+			],
+			[
+				"syfo-oppfolgingsplan-frontend",
+				["nais-apm", "0.7.3", "configured", "errors-as-exceptions"],
+			],
+		]);
+		for (const surface of runtimeInventory.browserSurfaces) {
+			const implementation = surface.currentImplementation;
+			const revision = implementation.sourceRevision;
+			assert.equal(revision.status, "verified");
+			if (revision.status !== "verified") assert.fail();
+			assert.ok(
+				revision.evidence.startsWith(
+					`https://github.com/${surface.source.repository}/blob/${revision.commitSha}/`,
+				),
+			);
+			const sdk = expected.get(surface.browserIdentity.serviceName);
+			if (sdk) {
+				assert.equal(implementation.state, "configured");
+				if (implementation.state !== "configured") assert.fail();
+				assert.deepEqual(
+					[
+						implementation.sdk,
+						implementation.versionRange,
+						implementation.browserTracing,
+						implementation.privacy.consoleCapture,
+					],
+					sdk,
+				);
+			} else {
+				assert.equal(implementation.state, "missing");
+			}
+		}
+	});
+
 	test("håndhever den personvernsikre @nais/apm-kontrakten", () => {
 		const inventory = cloneInventory();
 		const surface = inventory.browserSurfaces.find(
-			({ id }) => id === "browser:dinesykmeldte",
+			({ id }) => id === "browser:meroppfolging-frontend",
 		);
 		assert.ok(surface);
 		const implementation = surface.currentImplementation;
@@ -106,6 +159,11 @@ describe("runtimeinventar", () => {
 		implementation.versionRange = "^0.6.0";
 		result = validateInventory(inventory, { asOf: "2026-08-28" });
 		assert.ok(result.errors.some((error) => error.includes("eksakt versjon")));
+		assert.ok(
+			result.warnings.some((warning) => warning.includes("samplingrate")),
+		);
+		surface.privacyContract.status = "implemented";
+		result = validateInventory(inventory, { asOf: "2026-08-28" });
 		assert.ok(result.errors.some((error) => error.includes("samplingrate")));
 		assert.ok(result.errors.some((error) => error.includes("page-identitet")));
 		assert.ok(result.errors.some((error) => error.includes("tracingvalg")));
@@ -141,7 +199,7 @@ describe("runtimeinventar", () => {
 		};
 		surface.pageIdentity = {
 			status: "defined",
-			pageIds: ["dinesykmeldte.start"],
+			pageIds: ["meroppfolging.start"],
 			verificationIssue: "navikt/team-esyfo#206",
 		};
 
@@ -328,7 +386,9 @@ describe("runtimeinventar", () => {
 	test("har ingen passert sunset etter bekreftet cutover", () => {
 		const warning = validateInventory(runtimeInventory, { asOf: "2026-09-01" });
 		assert.equal(warning.errors.length, 0);
-		assert.equal(warning.warnings.length, 0);
+		assert.ok(
+			warning.warnings.every((message) => !message.includes("passerte sunset")),
+		);
 		const strict = validateInventory(runtimeInventory, {
 			asOf: "2026-09-01",
 			failOnOverdueSunset: true,
@@ -481,7 +541,6 @@ describe("runtimeinventar", () => {
 			);
 		}
 	});
-
 });
 
 describe("runtime drift", () => {
@@ -805,6 +864,9 @@ describe("dekningsevidens", () => {
 			({ id }) => id === surface.coverageProfile,
 		);
 		assert.ok(browserProfile);
+		const revision = surface.currentImplementation.sourceRevision;
+		if (revision.status !== "verified")
+			assert.fail("Forventet kontrollert kilderevisjon");
 		const evidence = browserProfile.requiredSignals.map(
 			(signal) =>
 				({
@@ -815,8 +877,8 @@ describe("dekningsevidens", () => {
 					revision:
 						signal === "release-identity"
 							? {
-									sourceCommitSha: "a".repeat(40),
-									deployedCommitSha: "a".repeat(40),
+									sourceCommitSha: revision.commitSha,
+									deployedCommitSha: revision.commitSha,
 								}
 							: undefined,
 					source: "test",
@@ -988,6 +1050,14 @@ describe("dekningsevidens", () => {
 				resource.lifecycle.state === "sunset",
 		);
 		const evidence: SignalEvidence[] = resources.flatMap((resource) => {
+			const sourceRevision =
+				resource.kind === "browser-surface"
+					? resource.currentImplementation.sourceRevision
+					: undefined;
+			const commitSha =
+				sourceRevision?.status === "verified"
+					? sourceRevision.commitSha
+					: "a".repeat(40);
 			const resourceProfile = inventory.coverageProfiles.find(
 				({ id }) => id === resource.coverageProfile,
 			);
@@ -1013,8 +1083,8 @@ describe("dekningsevidens", () => {
 				revision:
 					resource.kind === "browser-surface" && signal === "release-identity"
 						? {
-								sourceCommitSha: "a".repeat(40),
-								deployedCommitSha: "a".repeat(40),
+								sourceCommitSha: commitSha,
+								deployedCommitSha: commitSha,
 							}
 						: undefined,
 				source: "test",

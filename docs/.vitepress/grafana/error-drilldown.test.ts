@@ -390,7 +390,14 @@ describe("feiloversikt-dashboard", () => {
 					value === "esyfovarsel" && text.includes("[migrering]"),
 			),
 		);
-		assert.equal(configuredBrowserServices.length, 5);
+		assert.deepEqual([...configuredBrowserServices].sort(), [
+			"aktivitetskrav-frontend",
+			"dialogmote-frontend",
+			"dinesykmeldte",
+			"lumi-dashboard",
+			"meroppfolging-frontend",
+			"syfo-oppfolgingsplan-frontend",
+		]);
 		assert.deepEqual(
 			dashboardBrowserOptions.map(({ value }) => value),
 			configuredBrowserServices,

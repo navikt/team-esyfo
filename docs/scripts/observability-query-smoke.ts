@@ -60,6 +60,37 @@ const secondTrace = "abcdef1234567890abcdef1234567890";
 const diagnosticTrace = "aaaaaaaa11111111bbbbbbbb22222222";
 const diagnosticService = "dialogmote-frontend";
 const planService = "syfo-oppfolgingsplan-frontend";
+const messageFixtureService = "message-display-fixture";
+const nextActionMessage = 'Failed to find Server Action "synthetic-action". This request might be from an older or newer deployment.';
+const structuredFallback = JSON.stringify({ status: "unavailable", attempts: [1, 2] });
+const longPlainMessage = "Synthetic error at startup. " + "A longer explanation continues here. ".repeat(18);
+const multilineMessage = "First line\nSecond line\nThird line\nFourth line\nFifth line\nSixth line\nLast line";
+const shortPinoMessage = 'Lagring mislyktes – tjenesten svarte "ufullstendig".';
+const unicodeBoundaryMessage = "ø".repeat(399) + "😊";
+const messageFixtures = [
+	{ raw: nextActionMessage, message: nextActionMessage, hasOriginal: false },
+	{ raw: JSON.stringify({ message: "Short message" }), message: "Short message", hasOriginal: false },
+	{ raw: JSON.stringify({ msg: shortPinoMessage }), message: shortPinoMessage, hasOriginal: false },
+	{
+		raw: JSON.stringify({ message: "Outer message", msg: "Alternative", err: { message: "Inner message" } }),
+		message: "Outer message", hasOriginal: true,
+	},
+	{ raw: JSON.stringify({ msg: "Retry failed", attempt: 2 }), message: "Retry failed", hasOriginal: true },
+	{ raw: JSON.stringify({ err: { message: "Only nested message" } }), message: "Only nested message", hasOriginal: false },
+	{
+		raw: JSON.stringify({ err: { message: "Nested error", stack: "Synthetic stack canary" } }),
+		message: "Nested error", hasOriginal: true,
+	},
+	{
+		raw: JSON.stringify({ exception: { message: "Nested exception", detail: "Synthetic detail canary" } }),
+		message: "Nested exception", hasOriginal: true,
+	},
+	{ raw: structuredFallback, message: structuredFallback, hasOriginal: false },
+	{ raw: unicodeBoundaryMessage, message: unicodeBoundaryMessage, hasOriginal: false },
+	{ raw: JSON.stringify({ message: multilineMessage }), message: multilineMessage, hasOriginal: true, truncated: true },
+	{ raw: longPlainMessage, message: longPlainMessage, hasOriginal: true, truncated: true },
+	{ raw: multilineMessage, message: multilineMessage, hasOriginal: true, truncated: true },
+];
 const diagnosticFixtures = [
 	{
 		upstream: "dinesykmeldte-backend",
@@ -426,6 +457,17 @@ async function checkLogQueries(url: string) {
 						line,
 					]),
 				},
+				{
+					stream: { kind: "exception", service_name: "meroppfolging-frontend" },
+					values: [
+						'app_version="production" type="TypeError"',
+						'app_version="development" type="TypeError"',
+						'app_namespace="team-esyfo" app_environment="dev-gcp" type="TypeError"',
+						'app_namespace="another-team" type="TypeError"',
+					].map((line, index) => [
+						String(BigInt(now - 120000) * 1000000n + BigInt(index)), line,
+					]),
+				},
 				...[
 					{ service_name: diagnosticService, kind: "log" },
 					{ service_name: service, kind: "exception" },
@@ -433,6 +475,13 @@ async function checkLogQueries(url: string) {
 					stream: { ...runtimeLabels, ...labels, k8s_container_name: undefined },
 					values: [[String(BigInt(now - 90000) * 1000000n), browserFixtures[0]]],
 				})),
+				{
+					stream: { ...runtimeLabels, service_name: messageFixtureService, k8s_container_name: messageFixtureService },
+					values: messageFixtures.map(({ raw }, index) => [
+						String(planEventTime + BigInt(index)),
+						raw,
+					]),
+				},
 				{
 					stream: planStream,
 					values: [
@@ -717,50 +766,74 @@ async function checkLogQueries(url: string) {
 	assert.deepEqual(await selectedLogs(serviceLogsLink(planService, "other-pod")), otherPodLogs.sort());
 	assert.deepEqual(await selectedLogs(serviceLogsLink(planService, "")), []);
 	assert.deepEqual(await selectedLogs(`/?var-service=${planService}`), []);
-	assert.equal(serverEvents.length, 3, "One row per server error");
-	assert.doesNotMatch(
-		JSON.stringify(serverEvents), /Script error|alice@example|Synthetic/,
-	);
+	// The line is the requested message. Free text must never become a Loki
+	// label or data-link parameter, including for unstructured and nested errors.
+	const checkMessageLabels = (labels: Record<string, string>) => {
+		for (const field of Object.keys(labels)) {
+			assert.ok([
+				"service_name", "event_summary", "event_nanos", "event_from", "event_to",
+				"event_pod", "event_container", "safe_trace_id", "trace_action", "original_action",
+				"message_style",
+			].includes(field), `Unexpected label in the server-event table: ${field}`);
+		}
+		assert.deepEqual(JSON.parse(labels.message_style), { whiteSpace: "pre-wrap", overflowWrap: "anywhere" });
+		assert.doesNotMatch(JSON.stringify(labels), /alice@example|Synthetic|Short message|Nested (error|exception)|Failed to find Server Action/);
+	};
+	assert.equal(serverEvents.length, 3, "Faro exceptions in the same millisecond do not appear in server rows");
 	for (const { stream, values } of serverEvents) {
+		checkMessageLabels(stream);
 		assert.equal(values.length, 1);
-		const [eventTime, summary] = values[0];
+		const [eventTime, message] = values[0];
 		assert.equal(stream.event_nanos, eventTime);
 		const known = stream.event_container === planService;
-		assert.equal(summary, known
-			? "Kunne ikke lagre utkastet · HTTP 503"
-			: "Feil uten oppgitt hendelsestype");
+		assert.equal(stream.event_summary, known ? "Kunne ikke lagre utkastet · HTTP 503" : undefined);
 		assert.equal(stream.safe_trace_id || "", known ? safeTrace : "");
-		assert.equal(stream.trace_action || "", known ? "Åpne spor" : "");
-		const messagePane = decodeLink(rowLink(serviceEventLogLink(), stream));
+		assert.equal(stream.trace_action, known ? "Åpne spor" : undefined);
+		assert.equal(stream.original_action, known ? "Vis original" : undefined);
+		if (!known) {
+			assert.match(message, /^Synthetic (unstructured|second) failure$/);
+			continue;
+		}
+		assert.equal(message, "Synthetic private detail alice@example.com");
 		const rawUrl = new URL(rowLink(serviceRawEventLink(), stream), "https://grafana.test");
 		assert.equal(rawUrl.searchParams.get("viewPanel"), "panel-45");
-		const logViews = [
-			{ view: "message", query: messagePane.queries[0].expr, range: messagePane.range },
-			{
-				view: "raw", query: rawPanelQuery(rawUrl.searchParams),
-				range: { from: rawUrl.searchParams.get("from"), to: rawUrl.searchParams.get("to") },
-			},
-		];
-		for (const { view, query, range } of logViews) {
-			const eventMillis = Number(BigInt(eventTime) / 1000000n);
-			assert.ok(Number(range.from) <= eventMillis);
-			assert.ok(Number(range.to) > eventMillis);
-			const clicked: Stream[] = await request(query, planService, true);
-			const matches = clicked.flatMap(({ values }) => values);
-			assert.equal(matches.length, 1, "Exclude other events in the same millisecond");
-			assert.equal(matches[0][0], eventTime);
-			if (known) {
-				const message = view === "raw"
-					? JSON.parse(matches[0][1]).message
-					: matches[0][1];
-				assert.equal(message, "Synthetic private detail alice@example.com");
-			} else {
-				assert.match(matches[0][1], /^Synthetic (unstructured|second) failure$/);
-			}
-		}
+		const eventMillis = Number(BigInt(eventTime) / 1000000n);
+		assert.ok(Number(rawUrl.searchParams.get("from")) <= eventMillis);
+		assert.ok(Number(rawUrl.searchParams.get("to")) > eventMillis);
+		const clicked: Stream[] = await request(rawPanelQuery(rawUrl.searchParams), planService, true);
+		const matches = clicked.flatMap(({ values }) => values);
+		assert.equal(matches.length, 1, "The original excludes other nanoseconds in the same millisecond");
+		assert.equal(matches[0][0], eventTime);
+		assert.equal(JSON.parse(matches[0][1]).message, message);
 		rawUrl.searchParams.delete("var-raw_event_nanos");
 		assert.deepEqual(await request(rawPanelQuery(rawUrl.searchParams), planService, true), [],
 			"Missing timestamp must not open a service-wide raw log");
+	}
+	const inlineMessages: Stream[] = await request(panelQuery(44), messageFixtureService, true);
+	const byTimestamp = new Map(inlineMessages.flatMap(({ stream, values }) => {
+		checkMessageLabels(stream);
+		return values.map(([time, message]) => [time, { message, stream }] as const);
+	}));
+	assert.equal(byTimestamp.size, messageFixtures.length);
+	for (const [index, fixture] of messageFixtures.entries()) {
+		const time = String(planEventTime + BigInt(index));
+		const row = byTimestamp.get(time);
+		assert.ok(row, `Missing inline message at ${time}`);
+		if (fixture.truncated) {
+			const firstSixLines = fixture.message.split("\n", 6).join("\n");
+			assert.equal(row.message, Array.from(firstSixLines).slice(0, 400).join("") + "…");
+		} else {
+			assert.equal(row.message, fixture.message);
+		}
+		assert.equal(row.stream.event_summary, undefined);
+		assert.equal(row.stream.trace_action, undefined);
+		assert.equal(row.stream.original_action, fixture.hasOriginal ? "Vis original" : undefined,
+			`Original link for fixture ${index} (${fixture.message.slice(0, 48)})`);
+		if (fixture.hasOriginal) {
+			const url = new URL(rowLink(serviceRawEventLink(), row.stream), "https://grafana.test");
+			const original: Stream[] = await request(rawPanelQuery(url.searchParams), messageFixtureService, true);
+			assert.deepEqual(original.flatMap(({ values }) => values), [[time, fixture.raw]]);
+		}
 	}
 	const tracePane = decodeLink(runtimeTraceLogsDataLink(diagnosticTrace));
 	const correlated: Stream[] = await request(
@@ -1074,6 +1147,15 @@ async function checkLogQueries(url: string) {
 			browserByTypeQuery.replaceAll("${browser_environment:raw}", environment),
 		);
 	assert.equal(total(await browser("prod-gcp")), 2);
+	const meroppfolging = "meroppfolging-frontend";
+	const unknownFromCard = await request(panelQuery(49), meroppfolging);
+	const browserLinkTarget = browserByTypeQuery
+		.replaceAll("${browser_environment:raw}", "ukjent")
+		.replaceAll("${browser_app:regex}", meroppfolging);
+	assert.equal(total(unknownFromCard), 2, "Both version-only events have unknown environment");
+	assert.equal(total(unknownFromCard), total(await request(browserLinkTarget)));
+	assert.deepEqual(await request(panelQuery(40), meroppfolging), [], "No verified production event");
+	assert.deepEqual(await request(panelQuery(49), diagnosticService), [], "Wrong service cannot open the unknown card");
 	const fleetBrowser: Vector[] = await request(browserErrorsByServiceQuery);
 	const selectedBrowserErrorCountQuery = panelQuery(40);
 	assert.deepEqual(

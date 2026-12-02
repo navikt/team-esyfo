@@ -16,11 +16,10 @@ import {
 	eventLocator,
 	eventWindowLabels,
 	serviceErrors,
-	serviceEventLogLink,
 	singleEventQuery,
 } from "./runtime-event-log.ts";
 import { lokiExploreDataLink } from "./runtime-links.ts";
-import { readMessage } from "./runtime-logql.ts";
+import { logMessageParser, messageLine, readMessage } from "./runtime-logql.ts";
 
 export { serviceEventLogLink } from "./runtime-event-log.ts";
 
@@ -65,7 +64,11 @@ const translatedTitle = Object.entries(planEventTitles)
 	.join("")
 	.concat('{{ else }}{{ .error_type_display | replace "_" " " }}{{ end }}');
 
-const eventTitle = `{{ if eq .error_type_display "Ikke oppgitt av appen" }}Feil uten oppgitt hendelsestype{{ else if eq .service_name "syfo-oppfolgingsplan-frontend" }}${translatedTitle}{{ else }}{{ .error_type_display | replace "_" " " }}{{ end }}`;
+const eventTitle = `{{ if ne .error_type_display "Ikke oppgitt av appen" }}{{ if eq .service_name "syfo-oppfolgingsplan-frontend" }}${translatedTitle}{{ else }}{{ .error_type_display | replace "_" " " }}{{ end }}{{ end }}`;
+const messageCellStyle = JSON.stringify({
+	whiteSpace: "pre-wrap",
+	overflowWrap: "anywhere",
+});
 const eventContext = [
 	'{{ if ne (lower .detected_level) "error" }} · {{ upper .detected_level }}{{ end }}',
 	"{{ if .safe_upstream }} · {{ .safe_upstream }}{{ end }}",
@@ -76,16 +79,36 @@ const eventContext = [
 	'{{ if and (ne .event_container "-") (ne .event_container .service_name) }} · Container {{ .event_container }}{{ end }}',
 ].join("");
 
+// Keep extra fields in the exact original. A wrapper containing only the
+// displayed message has nothing more to open.
+const extraFields = [
+	"{{ if or .log_message .log_msg .nested_error .nested_exception }}",
+	"{{ $body := fromJson (__line__) }}",
+	'{{ if or (gt (len $body) 1) (and .nested_error (gt (len (index $body "err")) 1)) (and .nested_exception (gt (len (index $body "exception")) 1)) }}Vis original{{ end }}',
+	"{{ end }}",
+].join("");
+
+// Bound the decoded message, so escaped line breaks in JSON count as lines.
+const preview =
+	'{{ $short := printf "%.400s" (__line__) }}{{ regexReplaceAll "(?s)^(([^\\n]*\\n){5}[^\\n]*)\\n.*$" $short "${1}" }}';
+
 export const serviceErrorEventsQuery = `${serviceErrors(grafanaVariable("service:doublequote"))}
 ${eventLocator}
 ${runtimeTraceParser}
 ${runtimeTraceLabels}
 | label_format event_exception=\`{{ or .safe_top_exception_type .safe_nested_exception_type .safe_top_error_type .safe_nested_error_type .safe_top_err_type .safe_nested_err_type .safe_runtime_error_type }}\`
 | label_format event_summary=\`${eventTitle}${eventContext}\`, safe_trace_id=\`{{ if ne .safe_trace_id "00000000000000000000000000000000" }}{{ .safe_trace_id }}{{ end }}\`
+| label_format event_summary=\`{{ trimPrefix " · " .event_summary }}\`
 ${eventWindowLabels}
-| label_format trace_action=\`{{ if .safe_trace_id }}Åpne spor{{ end }}\`, log_action=\`Les loggmelding\`
-| line_format \`{{ .event_summary }}\`
-| keep service_name, event_summary, event_nanos, event_from, event_to, event_pod, event_container, safe_trace_id, trace_action, log_action`;
+${logMessageParser}
+| label_format trace_action=\`{{ if .safe_trace_id }}Åpne spor{{ end }}\`, original_action=\`${extraFields}\`
+| label_format message_style=\`${messageCellStyle}\`
+${messageLine}
+| label_format original_action=\`{{ if or .original_action (ne (__line__) (printf "%.400s" (__line__))) (gt (count "\\n" (__line__)) 5) }}Vis original{{ end }}\`
+| line_format \`${preview}{{ if or (ne (__line__) (printf "%.400s" (__line__))) (gt (count "\\n" (__line__)) 5) }}…{{ end }}\`
+| drop __error__, __error_details__
+| keep service_name, event_summary, event_nanos, event_from, event_to, event_pod, event_container, safe_trace_id, trace_action, original_action, message_style
+| drop event_summary="", original_action="", trace_action=""`;
 
 export const serviceRawEventLink = () =>
 	`/d/team-esyfo-kontrollrom?orgId=1&dtab=Unders%C3%B8k-en-tjeneste&viewPanel=panel-45&var-service=${rowField("service_name")}&var-raw_event_nanos=${rowField("event_nanos")}&var-raw_event_pod=${rowField("event_pod")}&var-raw_event_container=${rowField("event_container")}&from=${rowField("event_from")}&to=${rowField("event_to")}`;
@@ -121,6 +144,7 @@ const detailLinkFields = [
 	"event_pod",
 	"event_container",
 	"safe_trace_id",
+	"message_style",
 ];
 const column = (field: string, displayName: string, width?: number) => ({
 	matcher: { id: "byName", options: field },
@@ -139,7 +163,7 @@ export const serviceErrorEventsPanel = () => {
 			id: 44,
 			title: "Siste serverfeil",
 			description:
-				"De 50 nyeste logglinjene bak tallet for valgt tjeneste og tidsrom. Les loggmelding viser teksten fra valgt kilde og nanosekund. Flere linjer fra samme pod og container på dette nanosekundet vises sammen. Formatert rålogg viser hele hendelsen med innrykket JSON eller original tekst. Spor er tilgjengelig når feilen har en gyldig trace-ID.",
+				"De 50 nyeste serverfeilene for tjenesten i valgt tidsrom. Meldingen vises direkte. Hendelse viser opplysninger som appen har logget om feilen. Vis original åpner hele logglinjen når den har flere felt eller trenger mer plass. Flere linjer fra samme kilde på samme nanosekund vises sammen.",
 			links: [
 				dataLink(
 					"Les serverfeil i hele tidsrommet",
@@ -155,8 +179,8 @@ export const serviceErrorEventsPanel = () => {
 					spec: {
 						options: {
 							format: "json",
-							keepTime: true,
-							replace: true,
+							keepTime: false,
+							replace: false,
 							source: "labels",
 						},
 					},
@@ -168,6 +192,19 @@ export const serviceErrorEventsPanel = () => {
 					kind: "Transformation",
 					spec: {
 						options: {
+							include: {
+								id: "byNames",
+								options: {
+									names: [
+										"Time",
+										"Line",
+										"event_summary",
+										"original_action",
+										"trace_action",
+										...detailLinkFields,
+									],
+								},
+							},
 							exclude: {
 								id: "byValue",
 								options: { reducer: "countAll", value: 0 },
@@ -182,9 +219,10 @@ export const serviceErrorEventsPanel = () => {
 						options: {
 							indexByName: {
 								Time: 0,
-								event_summary: 1,
-								log_action: 2,
-								trace_action: 3,
+								Line: 1,
+								event_summary: 2,
+								original_action: 3,
+								trace_action: 4,
 							},
 						},
 					},
@@ -210,25 +248,47 @@ export const serviceErrorEventsPanel = () => {
 								properties: [{ id: "custom.hideFrom.viz", value: true }],
 							})),
 							column("Time", "Tidspunkt", 165),
-							column("event_summary", "Hendelse"),
-							column("log_action", "Logg", 260),
-							column("trace_action", "Spor", 100),
+							// Dynamic height fits the rendered JSON and wrapped text to each
+							// row. Only Grafana's formatted timestamp uses the Markdown cell.
 							{
-								matcher: { id: "byName", options: "log_action" },
+								matcher: { id: "byName", options: "Time" },
 								properties: [
-									{ id: "custom.cellOptions", value: { type: "data-links" } },
+									{
+										id: "custom.cellOptions",
+										value: { type: "markdown", dynamicHeight: true },
+									},
+								],
+							},
+							column("Line", "Loggmelding"),
+							{
+								matcher: { id: "byName", options: "Line" },
+								properties: [
+									{ id: "custom.cellOptions", value: { type: "json-view" } },
+									{ id: "custom.styleField", value: "message_style" },
+								],
+							},
+							column("event_summary", "Hendelse", 180),
+							column("original_action", "Detaljer", 100),
+							column("trace_action", "Spor", 90),
+							{
+								matcher: { id: "byName", options: "event_summary" },
+								properties: [{ id: "noValue", value: "" }],
+							},
+							{
+								matcher: { id: "byName", options: "original_action" },
+								properties: [
+									{ id: "custom.cellOptions", value: { type: "markdown" } },
+									{ id: "noValue", value: "" },
 									{
 										id: "links",
-										value: [
-											dataLink("Les loggmelding", serviceEventLogLink()),
-											dataLink("Formatert rålogg", serviceRawEventLink()),
-										],
+										value: [dataLink("Vis original", serviceRawEventLink())],
 									},
 								],
 							},
 							{
 								matcher: { id: "byName", options: "trace_action" },
 								properties: [
+									{ id: "custom.cellOptions", value: { type: "markdown" } },
 									{ id: "noValue", value: "" },
 									{
 										id: "links",
@@ -249,7 +309,6 @@ export const serviceErrorEventsPanel = () => {
 					options: {
 						showHeader: true,
 						cellHeight: "sm",
-						maxRowHeight: 100,
 						sortBy: [{ desc: true, displayName: "Tidspunkt" }],
 					},
 				},

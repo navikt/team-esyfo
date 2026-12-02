@@ -239,7 +239,7 @@ export interface BrowserAssessmentDetails {
 		routeNormalization: "configured" | "missing";
 		rawUrlSanitization: "configured" | "missing";
 		userContext: "disabled" | "unverified" | "not-applicable";
-		consoleCapture: "disabled" | "not-applicable";
+		consoleCapture: "errors-as-exceptions" | "disabled" | "not-applicable";
 		sessionReplay: "disabled" | "unverified" | "not-applicable";
 		screenshotOnError: "disabled" | "unverified" | "not-applicable";
 		canaryVerification: "verified" | "failed" | "missing";

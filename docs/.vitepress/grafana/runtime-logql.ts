@@ -36,6 +36,9 @@ export const browserEnvironmentPipeline = `| logfmt type, app_namespace, app_env
 | app_namespace="" or app_namespace="team-esyfo"
 | label_format browser_environment=\`{{ if and (eq .browser_parse_error "") (eq .app_namespace "team-esyfo") (or (eq .app_environment "prod-gcp") (eq .app_environment "dev-gcp")) }}{{ .app_environment }}{{ else }}ukjent{{ end }}\``;
 
-export const readMessage = `| json log_message="message", log_msg="msg", nested_error="err.message", nested_exception="exception.message"
-| line_format \`{{ if .log_message }}{{ .log_message }}{{ else if .log_msg }}{{ .log_msg }}{{ else if .nested_error }}{{ .nested_error }}{{ else if .nested_exception }}{{ .nested_exception }}{{ else }}{{ __line__ }}{{ end }}\`
+export const logMessageParser =
+	'| json log_message="message", log_msg="msg", nested_error="err.message", nested_exception="exception.message"';
+export const messageLine = `| line_format \`{{ if .log_message }}{{ .log_message }}{{ else if .log_msg }}{{ .log_msg }}{{ else if .nested_error }}{{ .nested_error }}{{ else if .nested_exception }}{{ .nested_exception }}{{ else }}{{ __line__ }}{{ end }}\``;
+export const readMessage = `${logMessageParser}
+${messageLine}
 | drop log_message, log_msg, nested_error, nested_exception, __error__, __error_details__`;

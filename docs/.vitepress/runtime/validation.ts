@@ -489,14 +489,17 @@ export const validateInventory = (
 			if (!/^\d+\.\d+\.\d+$/.test(implementation.versionRange)) {
 				errors.push(`${surface.id} må pinne @nais/apm til eksakt versjon.`);
 			}
+			// En konfigurert SDK kan observeres i kilden før kontrakten er oppfylt.
+			const contractGaps =
+				surface.privacyContract.status === "implemented" ? errors : warnings;
 			if (implementation.samplingRate === undefined) {
-				errors.push(`${surface.id} mangler kjent samplingrate.`);
+				contractGaps.push(`${surface.id} mangler kjent samplingrate.`);
 			}
 			if (
 				implementation.sourceRevision.status !== "verified" ||
 				implementation.releaseIdentity !== "release-id"
 			) {
-				errors.push(
+				contractGaps.push(
 					`${surface.id} mangler verifisert kilde- eller releaseidentitet.`,
 				);
 			}
@@ -505,28 +508,28 @@ export const validateInventory = (
 					implementation.browserTracing !== "disabled") ||
 				implementation.endToEndTracing !== implementation.browserTracing
 			) {
-				errors.push(`${surface.id} mangler eksplisitt tracingvalg.`);
+				contractGaps.push(`${surface.id} mangler eksplisitt tracingvalg.`);
 			}
 			if (
 				implementation.privacy.routeNormalization !== "configured" ||
 				implementation.privacy.rawUrlSanitization !== "configured"
 			) {
-				errors.push(`${surface.id} mangler rute- eller URL-beskyttelse.`);
+				contractGaps.push(`${surface.id} mangler rute- eller URL-beskyttelse.`);
 			}
 			if (surface.pageIdentity.status !== "defined") {
-				errors.push(`${surface.id} mangler definert page-identitet.`);
+				contractGaps.push(`${surface.id} mangler definert page-identitet.`);
 			}
 			if (
 				implementation.privacy.userContext !== "disabled" ||
 				implementation.privacy.sessionReplay !== "disabled" ||
 				implementation.privacy.screenshotOnError !== "disabled"
 			) {
-				errors.push(
+				contractGaps.push(
 					`${surface.id} må ha user context, session replay og screenshots avslått.`,
 				);
 			}
 			if (implementation.errorBoundary !== "configured") {
-				errors.push(`${surface.id} mangler verifisert error boundary.`);
+				contractGaps.push(`${surface.id} mangler verifisert error boundary.`);
 			}
 		}
 		if (
