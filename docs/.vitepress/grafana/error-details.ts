@@ -220,7 +220,7 @@ export const buildErrorDetailsDashboard = (): GrafanaDashboardResource => {
 	const traces = tracedErrorsPanel();
 	traces.spec.title = "Forløp med trace · bare denne feilgruppen";
 	traces.spec.description =
-		"Velg Logger med samme trace for alle nivåer og relevante tjenester med samme trace-ID i det valgte tidsrommet. Åpne trace krever at sporet er samplet, eksportert og fortsatt lagret. Hvis ingen trace finnes, velg Flere loggvalg og Tjenestelogger ±2 min på hendelsen over.";
+		"Velg Logger med samme trace for alle nivåer og relevante tjenester med samme trace-ID i det valgte tidsrommet. Åpne trace krever at Tempo har en samplet og eksportert trace med denne ID-en. Hvis ingen trace finnes, velg Flere loggvalg og Tjenestelogger ±2 min på hendelsen over.";
 	traces.spec.data.spec.queries[0].spec.query.spec.expr =
 		selectedErrorTracesQuery;
 	const selectorVariables = runtimeVariables().map((item) =>

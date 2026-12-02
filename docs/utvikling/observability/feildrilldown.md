@@ -24,12 +24,12 @@ I **Hva feiler?** åpner **Vis hendelser** detaljvisningen for samme miljø, tid
 **Konkrete hendelser · med og uten trace** viser de 50 nyeste treffene i gruppen. **Les loggmelding** åpner meldingen for samme miljø, tjeneste, pod, container og nanosekund. Flere linjer med samme kilde og nanosekund kan vises sammen.
 
 - **Tjenestelogger ±2 min** åpner alle nivåer for samme tjeneste fra to minutter før til to minutter etter hendelsens tidspunkt. Dette fungerer uten trace. Vinduet kan også inneholde andre samtidige forløp.
-- **Logger med samme trace** følger en gyldig trace-ID på tvers av teamets tjenester og loggnivåer innenfor det valgte tidsrommet. Dermed kan også INFO og WARN før terminalfeilen gi sammenheng. **Åpne trace** åpner selve sporet i valgt Tempo-datakilde når det er samplet, eksportert og fortsatt lagret.
+- **Logger med samme trace** følger en gyldig trace-ID på tvers av teamets tjenester og loggnivåer innenfor det valgte tidsrommet. Dermed kan også INFO og WARN før terminalfeilen gi sammenheng. **Åpne trace** åpner en trace i valgt Tempo-datakilde når den er samplet, eksportert og fortsatt lagret.
 - **Flere loggvalg → Rålogger for gruppen** er det avanserte søket etter alle hendelser i den opprinnelige feilgruppen. Den lange kompatibilitetsspørringen starter sammenfoldet i Explore, slik at resultatet får plassen. Gruppesøket og kontekstsøket ligger under **Flere loggvalg** på hendelsesraden.
 
 Detaljvisningens **Alle tjenestelogger** åpner Logs Drilldown i samme miljø og tidsrom. **Feil for denne tjenesten** åpner oversikten for tjenesten som undersøkes. Nettleserens tilbakeknapp tar deg tilbake til det opprinnelige tjenesteutvalget. Kontraktsgap og API-avvisninger beholder egne presise gruppesøk og snarveier til logger/APM.
 
-Trace-tabellen på hovedoversikten er deduplisert på trace, tjeneste, feiltype, kode, operasjon og HTTP-status fra kall. En trace-ID beviser ikke at sporet er lagret. Manglende trace skjuler heller ikke hendelsene i detaljvisningen.
+Trace-tabellen på hovedoversikten er deduplisert på trace, tjeneste, feiltype, kode, operasjon og HTTP-status fra kall. En trace-ID beviser ikke at Tempo har en trace med denne ID-en. Manglende trace skjuler heller ikke hendelsene i detaljvisningen.
 
 Hjelpefeltene som spørringen beregner, fjernes fra Explore-resultatet etter at gruppen er filtrert. Nye gruppelenker beholder også containeren, slik at identiske app- og Texas-feil ikke blandes. Eldre detaljlenker uten container viser fortsatt gruppen på tvers av containere. Manglende containermetadata vises som **Ukjent**.
 
@@ -118,7 +118,7 @@ Bruk en vanlig laptop, gjerne 1366 × 768, og et tidsrom med kjente hendelser:
 
 1. Åpne Feiloversikt med ett valgt miljø, én tjeneste og et fast tidsrom. Sammenlign med serverloggtallet i Kontrollrommet for samme produksjonsutvalg.
 2. Velg **Vis hendelser** på en feilgruppe. Sjekk samme identitet og tidsrom, og at de konkrete tekniske feltene er lesbare før avansert loggsøk. Finn en hendelse uten trace og åpne meldingen. Bruk **Flere loggvalg** for å se hva som skjedde rundt tidspunktet.
-3. Velg **Logger med samme trace** på en trace. Sjekk at også andre nivåer og relevante tjenester blir med. Åpne et lagret spor når det finnes. Sammenlign med hovedoversiktens trace-tabell, som er et utvalg for tjenestene.
+3. Velg **Logger med samme trace** på en trace. Sjekk at også andre nivåer og relevante tjenester blir med. Åpne en lagret trace når den finnes. Sammenlign med hovedoversiktens trace-tabell, som er et utvalg for tjenestene.
 4. Finn en nettleserrad. Sjekk at **Se logger** finner den samme typen og miljøet. APM-valget utvider til alle typer; en rad med ukjent miljø skal ikke påstå produksjon.
 5. Finn en historisk omstart. Podlenken skal beholde pod og tidsrom. Manglende logger eller avslutningsårsak skal ikke tolkes som null omstarter. Sammenlign et tidsrom uten data: ukjent/ingen treff skal ikke se ut som bekreftet frisk drift.
 

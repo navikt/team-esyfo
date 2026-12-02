@@ -10,7 +10,7 @@
   "spec": {
     "annotations": [],
     "cursorSync": "Off",
-    "description": "Produksjonsoversikt for Team eSyfo: observerte feil, omstarter, replikaer og måledata. Finn tjenesten og gå videre til APM, tracing, feilgrupper eller logger.",
+    "description": "Produksjonsoversikt for Team eSyfo: observerte feil, omstarter, replikaer og måledata. Finn tjenesten og gå videre til APM, traces, feilgrupper eller logger.",
     "editable": false,
     "elements": {
       "panel-47": {
@@ -36,7 +36,40 @@
             "spec": {
               "options": {
                 "mode": "markdown",
-                "content": "[Åpne NAIS APM](/a/nais-apm-app/services/team-esyfo/${service:raw}?environment=prod&tab=overview&from=${__from}&to=${__to}) &nbsp;·&nbsp; [Se alle spor](/a/nais-apm-app/services/team-esyfo/${service:raw}?environment=prod&tab=traces&from=${__from}&to=${__to})"
+                "content": "[Åpne NAIS APM](/a/nais-apm-app/services/team-esyfo/${service:raw}?environment=prod&tab=overview&from=${__from}&to=${__to}) &nbsp;·&nbsp; [Se alle traces](/a/nais-apm-app/services/team-esyfo/${service:raw}?environment=prod&tab=traces&from=${__from}&to=${__to})"
+              },
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-51": {
+        "kind": "Panel",
+        "spec": {
+          "id": 51,
+          "title": "",
+          "description": "",
+          "transparent": true,
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "text",
+            "version": "13.1.2",
+            "spec": {
+              "options": {
+                "mode": "markdown",
+                "content": "[Åpne NAIS APM](/a/nais-apm-app/services/team-esyfo/${service:raw}?environment=prod&tab=overview&from=${__from}&to=${__to}) &nbsp;·&nbsp; [Se alle traces](/a/nais-apm-app/services/team-esyfo/${service:raw}?environment=prod&tab=traces&from=${__from}&to=${__to}) &nbsp;·&nbsp; [Åpne NAIS Issues](/a/nais-apm-app/services/team-esyfo/${service:raw}?environment=prod&tab=issues&from=${__from}&to=${__to})"
               },
               "fieldConfig": {
                 "defaults": {},
@@ -546,7 +579,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "label_replace(label_replace(vector(-3), \"service_name\", \"aktivitetskrav-backend\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-1), \"service_name\", \"aktivitetskrav-frontend\", \"\", \".*\"), \"browser_link\", \"/a/nais-apm-app/services/team-esyfo/aktivitetskrav-frontend?environment=prod&tab=issues&from=${__from}&to=${__to}\", \"\", \".*\") or label_replace(label_replace(vector(-2), \"service_name\", \"aktivitetskrav-microfrontend\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-2), \"service_name\", \"bro-frontend\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-1), \"service_name\", \"dialogmote-frontend\", \"\", \".*\"), \"browser_link\", \"/a/nais-apm-app/services/team-esyfo/dialogmote-frontend?environment=prod&tab=issues&from=${__from}&to=${__to}\", \"\", \".*\") or label_replace(label_replace(vector(-2), \"service_name\", \"dialogmote-microfrontend\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-1), \"service_name\", \"dinesykmeldte\", \"\", \".*\"), \"browser_link\", \"/a/nais-apm-app/services/team-esyfo/dinesykmeldte?environment=prod&tab=issues&from=${__from}&to=${__to}\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"dinesykmeldte-backend\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"esyfo-narmesteleder\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"esyfo-pdfgen\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"esyfovarsel\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"flaggskipet\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"lps-oppfolgingsplan-mottak\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"lumi-api\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-1), \"service_name\", \"lumi-dashboard\", \"\", \".*\"), \"browser_link\", \"/a/nais-apm-app/services/team-esyfo/lumi-dashboard?environment=prod&tab=issues&from=${__from}&to=${__to}\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"meroppfolging-backend\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-1), \"service_name\", \"meroppfolging-frontend\", \"\", \".*\"), \"browser_link\", \"/a/nais-apm-app/services/team-esyfo/meroppfolging-frontend?environment=prod&tab=issues&from=${__from}&to=${__to}\", \"\", \".*\") or label_replace(label_replace(vector(-2), \"service_name\", \"meroppfolging-microfrontend\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-2), \"service_name\", \"narmesteleder-frontend\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"syfo-budstikka\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"syfo-dokumentporten\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"syfo-oppfolgingsplan-backend\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-1), \"service_name\", \"syfo-oppfolgingsplan-frontend\", \"\", \".*\"), \"browser_link\", \"/a/nais-apm-app/services/team-esyfo/syfo-oppfolgingsplan-frontend?environment=prod&tab=issues&from=${__from}&to=${__to}\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"syfomotebehov\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"sykepengedager-informasjon\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\")",
+                        "expr": "label_replace(label_replace(vector(-3), \"service_name\", \"aktivitetskrav-backend\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-1), \"service_name\", \"aktivitetskrav-frontend\", \"\", \".*\"), \"browser_link\", \"/d/team-esyfo-kontrollrom?orgId=1&from=${__from}&to=${__to}&dtab=Unders%C3%B8k-en-tjeneste&var-service=aktivitetskrav-frontend&viewPanel=panel-50\", \"\", \".*\") or label_replace(label_replace(vector(-2), \"service_name\", \"aktivitetskrav-microfrontend\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-2), \"service_name\", \"bro-frontend\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-1), \"service_name\", \"dialogmote-frontend\", \"\", \".*\"), \"browser_link\", \"/d/team-esyfo-kontrollrom?orgId=1&from=${__from}&to=${__to}&dtab=Unders%C3%B8k-en-tjeneste&var-service=dialogmote-frontend&viewPanel=panel-50\", \"\", \".*\") or label_replace(label_replace(vector(-2), \"service_name\", \"dialogmote-microfrontend\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-1), \"service_name\", \"dinesykmeldte\", \"\", \".*\"), \"browser_link\", \"/d/team-esyfo-kontrollrom?orgId=1&from=${__from}&to=${__to}&dtab=Unders%C3%B8k-en-tjeneste&var-service=dinesykmeldte&viewPanel=panel-50\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"dinesykmeldte-backend\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"esyfo-narmesteleder\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"esyfo-pdfgen\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"esyfovarsel\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"flaggskipet\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"lps-oppfolgingsplan-mottak\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"lumi-api\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-1), \"service_name\", \"lumi-dashboard\", \"\", \".*\"), \"browser_link\", \"/d/team-esyfo-kontrollrom?orgId=1&from=${__from}&to=${__to}&dtab=Unders%C3%B8k-en-tjeneste&var-service=lumi-dashboard&viewPanel=panel-50\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"meroppfolging-backend\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-1), \"service_name\", \"meroppfolging-frontend\", \"\", \".*\"), \"browser_link\", \"/d/team-esyfo-kontrollrom?orgId=1&from=${__from}&to=${__to}&dtab=Unders%C3%B8k-en-tjeneste&var-service=meroppfolging-frontend&viewPanel=panel-50\", \"\", \".*\") or label_replace(label_replace(vector(-2), \"service_name\", \"meroppfolging-microfrontend\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-2), \"service_name\", \"narmesteleder-frontend\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"syfo-budstikka\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"syfo-dokumentporten\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"syfo-oppfolgingsplan-backend\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-1), \"service_name\", \"syfo-oppfolgingsplan-frontend\", \"\", \".*\"), \"browser_link\", \"/d/team-esyfo-kontrollrom?orgId=1&from=${__from}&to=${__to}&dtab=Unders%C3%B8k-en-tjeneste&var-service=syfo-oppfolgingsplan-frontend&viewPanel=panel-50\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"syfomotebehov\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\") or label_replace(label_replace(vector(-3), \"service_name\", \"sykepengedager-informasjon\", \"\", \".*\"), \"browser_link\", \"https://navikt.github.io/team-esyfo/utvikling/observability/runbooks/browser\", \"\", \".*\")",
                         "format": "table",
                         "instant": true,
                         "interval": "",
@@ -699,7 +732,7 @@
               ]
             }
           },
-          "description": "Alle operative produksjonstjenester fra inventaret, også når målinger mangler. Kall, logghendelser og omstarter gjelder valgt tidsrom. Replikaer og HTTP-målinger er tilstand ved periodens slutt. HTTP-målinger viser tilstedeværelse av måleserier, ikke siste kall. Ingen nyere data kan skyldes lite trafikk eller manglende innsamling; det påviser ikke en feil. Bakgrunnstjenester har ikke HTTP-kontrakt. Manglende tall er ukjent, ikke null. Tellere vises avrundet; Prometheus-estimater er ikke en eksakt hendelseslogg. Tjenestenavnet åpner driftsbildet. Klikk et tall for serverhendelser, nettleserens feilgrupper, spor eller avslutningsårsaker. Nettleserfeil teller Faro-unntak med bekreftet produksjonsmiljø. NAIS Issues grupperer disse og kan også vise serverfeil. Ingen treff gjelder søket i valgt tidsrom. Ved en spørringsfeil er signalet ukjent.",
+          "description": "Alle operative produksjonstjenester fra inventaret, også når målinger mangler. Kall, logghendelser og omstarter gjelder valgt tidsrom. Replikaer og HTTP-målinger er tilstand ved periodens slutt. HTTP-målinger viser tilstedeværelse av måleserier, ikke siste kall. Ingen nyere data kan skyldes lite trafikk eller manglende innsamling; det påviser ikke en feil. Bakgrunnstjenester har ikke HTTP-kontrakt. Manglende tall er ukjent, ikke null. Tellere vises avrundet; Prometheus-estimater er ikke en eksakt hendelseslogg. Tjenestenavnet åpner driftsbildet. Klikk et tall for serverhendelser, nettleserens feilgrupper, traces eller avslutningsårsaker. Nettleserfeil teller Faro-unntak med bekreftet produksjonsmiljø. Nettlesertallet åpner feilgruppene for tjenesten. Ingen treff gjelder søket i valgt tidsrom. Ved en spørringsfeil er signalet ukjent.",
           "id": 10,
           "links": [
             {
@@ -816,7 +849,7 @@
                         "id": "links",
                         "value": [
                           {
-                            "targetBlank": true,
+                            "targetBlank": false,
                             "title": "Undersøk nettleserfeil",
                             "url": "${__data.fields[\"browser_link\"]}"
                           }
@@ -835,7 +868,7 @@
                         "value": [
                           {
                             "targetBlank": true,
-                            "title": "Feilmarkerte serverspor",
+                            "title": "Traces med feilmarkerte serverkall",
                             "url": "/a/nais-apm-app/services/team-esyfo/${__data.fields[\"service_name\"]}?environment=prod&tab=traces&from=${__from}&to=${__to}&traceStatus=error&traceSpanKind=SPAN_KIND_SERVER"
                           }
                         ]
@@ -1462,7 +1495,7 @@
                   "links": [
                     {
                       "targetBlank": true,
-                      "title": "Spor i NAIS APM",
+                      "title": "Traces i NAIS APM",
                       "url": "/a/nais-apm-app/services/team-esyfo/${service:raw}?environment=prod&tab=traces&from=${__from}&to=${__to}"
                     }
                   ],
@@ -1588,7 +1621,7 @@
                   "links": [
                     {
                       "targetBlank": true,
-                      "title": "Spor i NAIS APM",
+                      "title": "Traces i NAIS APM",
                       "url": "/a/nais-apm-app/services/team-esyfo/${service:raw}?environment=prod&tab=traces&from=${__from}&to=${__to}"
                     }
                   ],
@@ -1712,7 +1745,7 @@
                   "links": [
                     {
                       "targetBlank": true,
-                      "title": "Spor i NAIS APM",
+                      "title": "Traces i NAIS APM",
                       "url": "/a/nais-apm-app/services/team-esyfo/${service:raw}?environment=prod&tab=traces&from=${__from}&to=${__to}"
                     }
                   ],
@@ -1856,7 +1889,7 @@
         "spec": {
           "id": 44,
           "title": "Siste serverfeil",
-          "description": "De 50 nyeste serverfeilene for tjenesten i valgt tidsrom. Meldingen vises direkte. Hendelse viser opplysninger som appen har logget om feilen. Vis original åpner hele logglinjen når den har flere felt eller trenger mer plass. Flere linjer fra samme kilde på samme nanosekund vises sammen.",
+          "description": "De 50 nyeste serverfeilene for tjenesten i valgt tidsrom. Meldingen vises direkte. Hendelse viser opplysninger som appen har logget om feilen. Vis hele logghendelsen utvider raden når den har flere felt eller meldingen er forkortet. Svært store eller komplekse hendelser åpnes i egen loggvisning. Der kan flere linjer fra samme kilde på samme nanosekund vises sammen.",
           "links": [
             {
               "targetBlank": true,
@@ -1881,7 +1914,7 @@
                       "spec": {
                         "direction": "backward",
                         "editorMode": "code",
-                        "expr": "{service_namespace=\"team-esyfo\", k8s_cluster_name=\"prod\", service_name=${service:doublequote}}\n| kind=\"\"\n| k8s_container_name !~ `secure-logs-fluentbit|cloudsql-proxy|wonderwall|elector`\n| detected_level=~`(?i)(error|critical|fatal)`\n| x_isFrontend!=\"true\"\n| json forwarded_browser=\"x_isFrontend\"\n| forwarded_browser!=\"true\"\n| drop forwarded_browser, __error__, __error_details__\n| label_format event_nanos=`{{ unixEpochNanos (__timestamp__) }}`, event_pod=`{{ if and .k8s_pod_name (not (regexReplaceAll \"^[a-z0-9][a-z0-9.-]{0,252}$\" .k8s_pod_name \"\")) }}{{ .k8s_pod_name }}{{ else }}-{{ end }}`, event_container=`{{ if and .k8s_container_name (not (regexReplaceAll \"^[a-z0-9][a-z0-9.-]{0,252}$\" .k8s_container_name \"\")) }}{{ .k8s_container_name }}{{ else }}-{{ end }}`\n| json event_type, event, error_code, code, feilkode, runtime_type=\"type\", status, operation, upstream, upstream_status, trace_id, top_exception_type=\"exception_type\", nested_exception_type=\"exception.type\", top_error_type=\"error_type\", nested_error_type=\"error.type\", top_err_type=\"err_type\", nested_err_type=\"err.type\"\n| drop __error__, __error_details__\n| label_format container_display=`{{ if .k8s_container_name }}{{ .k8s_container_name }}{{ else }}Ukjent{{ end }}`\n| label_format safe_event_type=`{{ if and .event_type (not (regexReplaceAll \"^[a-z][a-z0-9_.-]{0,79}$\" .event_type \"\")) }}{{ .event_type }}{{ end }}`\n| label_format safe_event=`{{ if and .event (not (regexReplaceAll \"^[a-z][a-z0-9_.-]{0,79}$\" .event \"\")) }}{{ .event }}{{ end }}`\n| label_format safe_top_exception_type=`{{ if and .top_exception_type (not (regexReplaceAll \"^([A-Za-z][A-Za-z0-9_.:$]{0,143})?(Error|Exception)$\" .top_exception_type \"\")) }}{{ .top_exception_type }}{{ end }}`\n| label_format safe_nested_exception_type=`{{ if and .nested_exception_type (not (regexReplaceAll \"^([A-Za-z][A-Za-z0-9_.:$]{0,143})?(Error|Exception)$\" .nested_exception_type \"\")) }}{{ .nested_exception_type }}{{ end }}`\n| label_format safe_top_error_type=`{{ if and .top_error_type (not (regexReplaceAll \"^([A-Za-z][A-Za-z0-9_.:$]{0,143})?(Error|Exception)$\" .top_error_type \"\")) }}{{ .top_error_type }}{{ end }}`\n| label_format safe_nested_error_type=`{{ if and .nested_error_type (not (regexReplaceAll \"^([A-Za-z][A-Za-z0-9_.:$]{0,143})?(Error|Exception)$\" .nested_error_type \"\")) }}{{ .nested_error_type }}{{ end }}`\n| label_format safe_top_err_type=`{{ if and .top_err_type (not (regexReplaceAll \"^([A-Za-z][A-Za-z0-9_.:$]{0,143})?(Error|Exception)$\" .top_err_type \"\")) }}{{ .top_err_type }}{{ end }}`\n| label_format safe_nested_err_type=`{{ if and .nested_err_type (not (regexReplaceAll \"^([A-Za-z][A-Za-z0-9_.:$]{0,143})?(Error|Exception)$\" .nested_err_type \"\")) }}{{ .nested_err_type }}{{ end }}`\n| label_format safe_runtime_error_type=`{{ if and .runtime_type (not (regexReplaceAll \"^([A-Za-z][A-Za-z0-9_.:$]{0,143})?(Error|Exception)$\" .runtime_type \"\")) }}{{ .runtime_type }}{{ end }}`\n| label_format safe_error_code=`{{ if and .error_code (not (regexReplaceAll \"(^[A-Z][A-Z0-9_]{1,79}$|^[1-5][0-9]{2}$)\" .error_code \"\")) }}{{ .error_code }}{{ end }}`\n| label_format safe_code=`{{ if and .code (not (regexReplaceAll \"(^[A-Z][A-Z0-9_]{1,79}$|^[1-5][0-9]{2}$)\" .code \"\")) }}{{ .code }}{{ end }}`\n| label_format safe_feilkode=`{{ if and .feilkode (not (regexReplaceAll \"(^[A-Z][A-Z0-9_]{1,79}$|^[1-5][0-9]{2}$)\" .feilkode \"\")) }}{{ .feilkode }}{{ end }}`\n| label_format safe_runtime_type_code=`{{ if and .runtime_type (not (regexReplaceAll \"^[A-Z][A-Z0-9_]{1,79}$\" .runtime_type \"\")) }}{{ .runtime_type }}{{ end }}`\n| label_format safe_status=`{{ if and .status (not (regexReplaceAll \"^[45][0-9]{2}$\" .status \"\")) }}{{ .status }}{{ end }}`\n| label_format safe_operation=`{{ if and .operation (not (regexReplaceAll \"^[a-z][a-z0-9_.-]{0,79}$\" .operation \"\")) }}{{ .operation }}{{ end }}`\n| label_format error_type_display=`{{ if .safe_event_type }}{{ .safe_event_type }}{{ else if .safe_event }}{{ .safe_event }}{{ else if .safe_top_exception_type }}{{ .safe_top_exception_type }}{{ else if .safe_nested_exception_type }}{{ .safe_nested_exception_type }}{{ else if .safe_top_error_type }}{{ .safe_top_error_type }}{{ else if .safe_nested_error_type }}{{ .safe_nested_error_type }}{{ else if .safe_top_err_type }}{{ .safe_top_err_type }}{{ else if .safe_nested_err_type }}{{ .safe_nested_err_type }}{{ else if .safe_runtime_error_type }}{{ .safe_runtime_error_type }}{{ else }}Ikke oppgitt av appen{{ end }}`\n| label_format error_code_display=`{{ if .safe_error_code }}{{ .safe_error_code }}{{ else if .safe_code }}{{ .safe_code }}{{ else if .safe_feilkode }}{{ .safe_feilkode }}{{ else if .safe_runtime_type_code }}{{ .safe_runtime_type_code }}{{ else if .safe_status }}{{ .safe_status }}{{ else }}—{{ end }}`\n| label_format operation_display=`{{ if .safe_operation }}{{ .safe_operation }}{{ else }}—{{ end }}`\n| label_format contract_state=`{{ if .safe_event_type }}canonical{{ else if .event_type }}rejected{{ else if or .safe_event .safe_top_exception_type .safe_nested_exception_type .safe_top_error_type .safe_nested_error_type .safe_top_err_type .safe_nested_err_type .safe_runtime_error_type }}legacy_type{{ else if or .event .top_exception_type .nested_exception_type .top_error_type .nested_error_type .top_err_type .nested_err_type .runtime_type }}rejected{{ else }}missing{{ end }}`\n| label_format contract_state_display=`{{ if eq .contract_state \"canonical\" }}Kanonisk feiltype{{ else if eq .contract_state \"legacy_type\" }}Eldre typefelt{{ else if eq .contract_state \"rejected\" }}Avvist format{{ else }}Ikke oppgitt av appen{{ end }}`\n| label_format safe_upstream=`{{ if and .upstream (not (regexReplaceAll \"^[a-z][a-z0-9_.-]{0,79}$\" .upstream \"\")) }}{{ .upstream }}{{ end }}`\n| label_format safe_upstream_status=`{{ if and .upstream_status (not (regexReplaceAll \"^[1-5][0-9]{2}$\" .upstream_status \"\")) }}{{ .upstream_status }}{{ end }}`\n| label_format safe_trace_id=`{{ if and .trace_id (not (regexReplaceAll \"^[A-Fa-f0-9]{32}$\" .trace_id \"\")) }}{{ .trace_id }}{{ end }}`\n| label_format upstream_status_display=`{{ if .safe_upstream_status }}{{ .safe_upstream_status }}{{ else }}—{{ end }}`\n| label_format error_context=`{{ .operation_display }}`\n| label_format event_exception=`{{ or .safe_top_exception_type .safe_nested_exception_type .safe_top_error_type .safe_nested_error_type .safe_top_err_type .safe_nested_err_type .safe_runtime_error_type }}`\n| label_format event_summary=`{{ if ne .error_type_display \"Ikke oppgitt av appen\" }}{{ if eq .service_name \"syfo-oppfolgingsplan-frontend\" }}{{ if eq .safe_event_type \"oppfolgingsplan_arbeidsgiver_aktiv_plan_fetch_failed\" }}Kunne ikke hente arbeidsgiverens aktive plan{{ else if eq .safe_event_type \"oppfolgingsplan_arbeidsgiver_oversikt_fetch_failed\" }}Kunne ikke hente arbeidsgiverens planoversikt{{ else if eq .safe_event_type \"oppfolgingsplan_arbeidsgiver_tidligere_plan_fetch_failed\" }}Kunne ikke hente arbeidsgiverens tidligere plan{{ else if eq .safe_event_type \"oppfolgingsplan_arbeidsgiver_utkast_fetch_failed\" }}Kunne ikke hente arbeidsgiverens utkast{{ else if eq .safe_event_type \"oppfolgingsplan_arbeidsgiver_pdf_fetch_failed\" }}Kunne ikke hente PDF for arbeidsgiveren{{ else if eq .safe_event_type \"oppfolgingsplan_sykmeldt_ferdigstilt_plan_fetch_failed\" }}Kunne ikke hente den sykmeldtes ferdigstilte plan{{ else if eq .safe_event_type \"oppfolgingsplan_sykmeldt_oversikt_fetch_failed\" }}Kunne ikke hente den sykmeldtes planoversikt{{ else if eq .safe_event_type \"oppfolgingsplan_sykmeldt_pdf_fetch_failed\" }}Kunne ikke hente PDF for den sykmeldte{{ else if eq .safe_event_type \"oppfolgingsplan_del_med_lege_failed\" }}Kunne ikke dele planen med legen{{ else if eq .safe_event_type \"oppfolgingsplan_del_med_nav_veileder_failed\" }}Kunne ikke dele planen med Nav-veilederen{{ else if eq .safe_event_type \"oppfolgingsplan_ferdigstilling_failed\" }}Kunne ikke ferdigstille planen{{ else if eq .safe_event_type \"oppfolgingsplan_unntaksvurdering_submit_failed\" }}Kunne ikke sende inn unntaksvurderingen{{ else if eq .safe_event_type \"oppfolgingsplan_utkast_save_failed\" }}Kunne ikke lagre utkastet{{ else if eq .safe_event_type \"oppfolgingsplan_utkast_fra_aktiv_plan_failed\" }}Kunne ikke opprette utkast fra den aktive planen{{ else if eq .safe_event_type \"oppfolgingsplan_utkast_delete_failed\" }}Kunne ikke slette utkastet{{ else if eq .safe_event_type \"tiltakspakkevurdering_fetch_failed\" }}Kunne ikke hente tiltakspakkevurderingen{{ else }}{{ .error_type_display | replace \"_\" \" \" }}{{ end }}{{ else }}{{ .error_type_display | replace \"_\" \" \" }}{{ end }}{{ end }}{{ if ne (lower .detected_level) \"error\" }} · {{ upper .detected_level }}{{ end }}{{ if .safe_upstream }} · {{ .safe_upstream }}{{ end }}{{ if .safe_upstream_status }} · HTTP {{ .safe_upstream_status }}{{ end }}{{ if and .event_exception (ne .event_exception .error_type_display) }} · {{ .event_exception }}{{ end }}{{ if ne .error_code_display \"—\" }} · {{ .error_code_display }}{{ end }}{{ if and (ne .operation_display \"—\") (ne .operation_display (trimSuffix \"_failed\" .error_type_display)) }} · {{ .operation_display }}{{ end }}{{ if and (ne .event_container \"-\") (ne .event_container .service_name) }} · Container {{ .event_container }}{{ end }}`, safe_trace_id=`{{ if ne .safe_trace_id \"00000000000000000000000000000000\" }}{{ .safe_trace_id }}{{ end }}`\n| label_format event_summary=`{{ trimPrefix \" · \" .event_summary }}`\n| label_format event_from=`{{ sub (unixEpochMillis (__timestamp__)) 1 }}`, event_to=`{{ add (unixEpochMillis (__timestamp__)) 1 }}`\n| json log_message=\"message\", log_msg=\"msg\", nested_error=\"err.message\", nested_exception=\"exception.message\"\n| label_format trace_action=`{{ if .safe_trace_id }}Åpne spor{{ end }}`, original_action=`{{ if or .log_message .log_msg .nested_error .nested_exception }}{{ $body := fromJson (__line__) }}{{ if or (gt (len $body) 1) (and .nested_error (gt (len (index $body \"err\")) 1)) (and .nested_exception (gt (len (index $body \"exception\")) 1)) }}Vis original{{ end }}{{ end }}`\n| label_format message_style=`{\"whiteSpace\":\"pre-wrap\",\"overflowWrap\":\"anywhere\"}`\n| line_format `{{ if .log_message }}{{ .log_message }}{{ else if .log_msg }}{{ .log_msg }}{{ else if .nested_error }}{{ .nested_error }}{{ else if .nested_exception }}{{ .nested_exception }}{{ else }}{{ __line__ }}{{ end }}`\n| label_format original_action=`{{ if or .original_action (ne (__line__) (printf \"%.400s\" (__line__))) (gt (count \"\\n\" (__line__)) 5) }}Vis original{{ end }}`\n| line_format `{{ $short := printf \"%.400s\" (__line__) }}{{ regexReplaceAll \"(?s)^(([^\\n]*\\n){5}[^\\n]*)\\n.*$\" $short \"${1}\" }}{{ if or (ne (__line__) (printf \"%.400s\" (__line__))) (gt (count \"\\n\" (__line__)) 5) }}…{{ end }}`\n| drop __error__, __error_details__\n| keep service_name, event_summary, event_nanos, event_from, event_to, event_pod, event_container, safe_trace_id, trace_action, original_action, message_style\n| drop event_summary=\"\", original_action=\"\", trace_action=\"\"",
+                        "expr": "{service_namespace=\"team-esyfo\", k8s_cluster_name=\"prod\", service_name=${service:doublequote}}\n| kind=\"\"\n| k8s_container_name !~ `secure-logs-fluentbit|cloudsql-proxy|wonderwall|elector`\n| detected_level=~`(?i)(error|critical|fatal)`\n| x_isFrontend!=\"true\"\n| json forwarded_browser=\"x_isFrontend\"\n| forwarded_browser!=\"true\"\n| drop forwarded_browser, __error__, __error_details__\n| label_format event_nanos=`{{ unixEpochNanos (__timestamp__) }}`, event_pod=`{{ if and .k8s_pod_name (not (regexReplaceAll \"^[a-z0-9][a-z0-9.-]{0,252}$\" .k8s_pod_name \"\")) }}{{ .k8s_pod_name }}{{ else }}-{{ end }}`, event_container=`{{ if and .k8s_container_name (not (regexReplaceAll \"^[a-z0-9][a-z0-9.-]{0,252}$\" .k8s_container_name \"\")) }}{{ .k8s_container_name }}{{ else }}-{{ end }}`\n| json event_type, event, error_code, code, feilkode, runtime_type=\"type\", status, operation, upstream, upstream_status, trace_id, top_exception_type=\"exception_type\", nested_exception_type=\"exception.type\", top_error_type=\"error_type\", nested_error_type=\"error.type\", top_err_type=\"err_type\", nested_err_type=\"err.type\"\n| drop __error__, __error_details__\n| label_format container_display=`{{ if .k8s_container_name }}{{ .k8s_container_name }}{{ else }}Ukjent{{ end }}`\n| label_format safe_event_type=`{{ if and .event_type (not (regexReplaceAll \"^[a-z][a-z0-9_.-]{0,79}$\" .event_type \"\")) }}{{ .event_type }}{{ end }}`\n| label_format safe_event=`{{ if and .event (not (regexReplaceAll \"^[a-z][a-z0-9_.-]{0,79}$\" .event \"\")) }}{{ .event }}{{ end }}`\n| label_format safe_top_exception_type=`{{ if and .top_exception_type (not (regexReplaceAll \"^([A-Za-z][A-Za-z0-9_.:$]{0,143})?(Error|Exception)$\" .top_exception_type \"\")) }}{{ .top_exception_type }}{{ end }}`\n| label_format safe_nested_exception_type=`{{ if and .nested_exception_type (not (regexReplaceAll \"^([A-Za-z][A-Za-z0-9_.:$]{0,143})?(Error|Exception)$\" .nested_exception_type \"\")) }}{{ .nested_exception_type }}{{ end }}`\n| label_format safe_top_error_type=`{{ if and .top_error_type (not (regexReplaceAll \"^([A-Za-z][A-Za-z0-9_.:$]{0,143})?(Error|Exception)$\" .top_error_type \"\")) }}{{ .top_error_type }}{{ end }}`\n| label_format safe_nested_error_type=`{{ if and .nested_error_type (not (regexReplaceAll \"^([A-Za-z][A-Za-z0-9_.:$]{0,143})?(Error|Exception)$\" .nested_error_type \"\")) }}{{ .nested_error_type }}{{ end }}`\n| label_format safe_top_err_type=`{{ if and .top_err_type (not (regexReplaceAll \"^([A-Za-z][A-Za-z0-9_.:$]{0,143})?(Error|Exception)$\" .top_err_type \"\")) }}{{ .top_err_type }}{{ end }}`\n| label_format safe_nested_err_type=`{{ if and .nested_err_type (not (regexReplaceAll \"^([A-Za-z][A-Za-z0-9_.:$]{0,143})?(Error|Exception)$\" .nested_err_type \"\")) }}{{ .nested_err_type }}{{ end }}`\n| label_format safe_runtime_error_type=`{{ if and .runtime_type (not (regexReplaceAll \"^([A-Za-z][A-Za-z0-9_.:$]{0,143})?(Error|Exception)$\" .runtime_type \"\")) }}{{ .runtime_type }}{{ end }}`\n| label_format safe_error_code=`{{ if and .error_code (not (regexReplaceAll \"(^[A-Z][A-Z0-9_]{1,79}$|^[1-5][0-9]{2}$)\" .error_code \"\")) }}{{ .error_code }}{{ end }}`\n| label_format safe_code=`{{ if and .code (not (regexReplaceAll \"(^[A-Z][A-Z0-9_]{1,79}$|^[1-5][0-9]{2}$)\" .code \"\")) }}{{ .code }}{{ end }}`\n| label_format safe_feilkode=`{{ if and .feilkode (not (regexReplaceAll \"(^[A-Z][A-Z0-9_]{1,79}$|^[1-5][0-9]{2}$)\" .feilkode \"\")) }}{{ .feilkode }}{{ end }}`\n| label_format safe_runtime_type_code=`{{ if and .runtime_type (not (regexReplaceAll \"^[A-Z][A-Z0-9_]{1,79}$\" .runtime_type \"\")) }}{{ .runtime_type }}{{ end }}`\n| label_format safe_status=`{{ if and .status (not (regexReplaceAll \"^[45][0-9]{2}$\" .status \"\")) }}{{ .status }}{{ end }}`\n| label_format safe_operation=`{{ if and .operation (not (regexReplaceAll \"^[a-z][a-z0-9_.-]{0,79}$\" .operation \"\")) }}{{ .operation }}{{ end }}`\n| label_format error_type_display=`{{ if .safe_event_type }}{{ .safe_event_type }}{{ else if .safe_event }}{{ .safe_event }}{{ else if .safe_top_exception_type }}{{ .safe_top_exception_type }}{{ else if .safe_nested_exception_type }}{{ .safe_nested_exception_type }}{{ else if .safe_top_error_type }}{{ .safe_top_error_type }}{{ else if .safe_nested_error_type }}{{ .safe_nested_error_type }}{{ else if .safe_top_err_type }}{{ .safe_top_err_type }}{{ else if .safe_nested_err_type }}{{ .safe_nested_err_type }}{{ else if .safe_runtime_error_type }}{{ .safe_runtime_error_type }}{{ else }}Ikke oppgitt av appen{{ end }}`\n| label_format error_code_display=`{{ if .safe_error_code }}{{ .safe_error_code }}{{ else if .safe_code }}{{ .safe_code }}{{ else if .safe_feilkode }}{{ .safe_feilkode }}{{ else if .safe_runtime_type_code }}{{ .safe_runtime_type_code }}{{ else if .safe_status }}{{ .safe_status }}{{ else }}—{{ end }}`\n| label_format operation_display=`{{ if .safe_operation }}{{ .safe_operation }}{{ else }}—{{ end }}`\n| label_format contract_state=`{{ if .safe_event_type }}canonical{{ else if .event_type }}rejected{{ else if or .safe_event .safe_top_exception_type .safe_nested_exception_type .safe_top_error_type .safe_nested_error_type .safe_top_err_type .safe_nested_err_type .safe_runtime_error_type }}legacy_type{{ else if or .event .top_exception_type .nested_exception_type .top_error_type .nested_error_type .top_err_type .nested_err_type .runtime_type }}rejected{{ else }}missing{{ end }}`\n| label_format contract_state_display=`{{ if eq .contract_state \"canonical\" }}Kanonisk feiltype{{ else if eq .contract_state \"legacy_type\" }}Eldre typefelt{{ else if eq .contract_state \"rejected\" }}Avvist format{{ else }}Ikke oppgitt av appen{{ end }}`\n| label_format safe_upstream=`{{ if and .upstream (not (regexReplaceAll \"^[a-z][a-z0-9_.-]{0,79}$\" .upstream \"\")) }}{{ .upstream }}{{ end }}`\n| label_format safe_upstream_status=`{{ if and .upstream_status (not (regexReplaceAll \"^[1-5][0-9]{2}$\" .upstream_status \"\")) }}{{ .upstream_status }}{{ end }}`\n| label_format safe_trace_id=`{{ if and .trace_id (not (regexReplaceAll \"^[A-Fa-f0-9]{32}$\" .trace_id \"\")) }}{{ .trace_id }}{{ end }}`\n| label_format upstream_status_display=`{{ if .safe_upstream_status }}{{ .safe_upstream_status }}{{ else }}—{{ end }}`\n| label_format error_context=`{{ .operation_display }}`\n| label_format event_exception=`{{ or .safe_top_exception_type .safe_nested_exception_type .safe_top_error_type .safe_nested_error_type .safe_top_err_type .safe_nested_err_type .safe_runtime_error_type }}`\n| label_format event_summary=`{{ if ne .error_type_display \"Ikke oppgitt av appen\" }}{{ if eq .service_name \"syfo-oppfolgingsplan-frontend\" }}{{ if eq .safe_event_type \"oppfolgingsplan_arbeidsgiver_aktiv_plan_fetch_failed\" }}Kunne ikke hente arbeidsgiverens aktive plan{{ else if eq .safe_event_type \"oppfolgingsplan_arbeidsgiver_oversikt_fetch_failed\" }}Kunne ikke hente arbeidsgiverens planoversikt{{ else if eq .safe_event_type \"oppfolgingsplan_arbeidsgiver_tidligere_plan_fetch_failed\" }}Kunne ikke hente arbeidsgiverens tidligere plan{{ else if eq .safe_event_type \"oppfolgingsplan_arbeidsgiver_utkast_fetch_failed\" }}Kunne ikke hente arbeidsgiverens utkast{{ else if eq .safe_event_type \"oppfolgingsplan_arbeidsgiver_pdf_fetch_failed\" }}Kunne ikke hente PDF for arbeidsgiveren{{ else if eq .safe_event_type \"oppfolgingsplan_sykmeldt_ferdigstilt_plan_fetch_failed\" }}Kunne ikke hente den sykmeldtes ferdigstilte plan{{ else if eq .safe_event_type \"oppfolgingsplan_sykmeldt_oversikt_fetch_failed\" }}Kunne ikke hente den sykmeldtes planoversikt{{ else if eq .safe_event_type \"oppfolgingsplan_sykmeldt_pdf_fetch_failed\" }}Kunne ikke hente PDF for den sykmeldte{{ else if eq .safe_event_type \"oppfolgingsplan_del_med_lege_failed\" }}Kunne ikke dele planen med legen{{ else if eq .safe_event_type \"oppfolgingsplan_del_med_nav_veileder_failed\" }}Kunne ikke dele planen med Nav-veilederen{{ else if eq .safe_event_type \"oppfolgingsplan_ferdigstilling_failed\" }}Kunne ikke ferdigstille planen{{ else if eq .safe_event_type \"oppfolgingsplan_unntaksvurdering_submit_failed\" }}Kunne ikke sende inn unntaksvurderingen{{ else if eq .safe_event_type \"oppfolgingsplan_utkast_save_failed\" }}Kunne ikke lagre utkastet{{ else if eq .safe_event_type \"oppfolgingsplan_utkast_fra_aktiv_plan_failed\" }}Kunne ikke opprette utkast fra den aktive planen{{ else if eq .safe_event_type \"oppfolgingsplan_utkast_delete_failed\" }}Kunne ikke slette utkastet{{ else if eq .safe_event_type \"tiltakspakkevurdering_fetch_failed\" }}Kunne ikke hente tiltakspakkevurderingen{{ else }}{{ .error_type_display | replace \"_\" \" \" }}{{ end }}{{ else }}{{ .error_type_display | replace \"_\" \" \" }}{{ end }}{{ end }}{{ if ne (lower .detected_level) \"error\" }} · {{ upper .detected_level }}{{ end }}{{ if .safe_upstream }} · {{ .safe_upstream }}{{ end }}{{ if .safe_upstream_status }} · HTTP {{ .safe_upstream_status }}{{ end }}{{ if and .event_exception (ne .event_exception .error_type_display) }} · {{ .event_exception }}{{ end }}{{ if ne .error_code_display \"—\" }} · {{ .error_code_display }}{{ end }}{{ if and (ne .operation_display \"—\") (ne .operation_display (trimSuffix \"_failed\" .error_type_display)) }} · {{ .operation_display }}{{ end }}{{ if and (ne .event_container \"-\") (ne .event_container .service_name) }} · Container {{ .event_container }}{{ end }}`, safe_trace_id=`{{ if ne .safe_trace_id \"00000000000000000000000000000000\" }}{{ .safe_trace_id }}{{ end }}`\n| label_format event_summary=`{{ trimPrefix \" · \" .event_summary }}`\n| label_format event_from=`{{ sub (unixEpochMillis (__timestamp__)) 1 }}`, event_to=`{{ add (unixEpochMillis (__timestamp__)) 1 }}`\n| json log_message=\"message\", log_msg=\"msg\", nested_error=\"err.message\", nested_exception=\"exception.message\"\n| label_format trace_action=`{{ if .safe_trace_id }}Åpne trace{{ end }}`, original_action=`{{ if or (gt (len (__line__)) 8192) (and (or (hasPrefix \"{\" (trim (__line__))) (hasPrefix \"[\" (trim (__line__)))) (gt (count \"[{},]|\\\\[|\\\\]\" (__line__)) 256)) }}Åpne hele logghendelsen{{ end }}`\n| label_format event_has_details=`{{ if and (not .original_action) (or .log_message .log_msg .nested_error .nested_exception) }}{{ $body := fromJson (__line__) }}{{ if or (gt (len $body) 1) (and .nested_error (gt (len (index $body \"err\")) 1)) (and .nested_exception (gt (len (index $body \"exception\")) 1)) }}1{{ end }}{{ end }}`, message_style=`{\"whiteSpace\":\"pre-wrap\",\"overflowWrap\":\"anywhere\"}`\n| line_format `{{ define \"text\" }}{{ html . | replace \"\\r\\n\" \"<br>\" | replace \"\\n\" \"<br>\" | replace \"\\r\" \"<br>\" }}{{ end }}{{ define \"body\" }}{{ $source := trim . }}{{ if and (or (hasPrefix \"{\" $source) (hasPrefix \"[\" $source)) (ne (fromJson $source) nil) }}{{ $compact := regexReplaceAll \"(\\\"([^\\\"\\\\\\\\]|\\\\\\\\.)*\\\")|[ \\\\t\\\\n\\\\r]+\" $source \"$1\" }}{{ $tokens := regexReplaceAll \"(\\\"([^\\\"\\\\\\\\]|\\\\\\\\.)*\\\")|([{}\\\\[\\\\],:])\" $compact \"$1\\u001e$3\\u001e\" }}{{ html $tokens | replace \"\\u001e{\\u001e\" \"{<span style=\\\"display:block;padding-left:1em\\\">\" | replace \"\\u001e[\\u001e\" \"[<span style=\\\"display:block;padding-left:1em\\\">\" | replace \"\\u001e}\\u001e\" \"</span>}\" | replace \"\\u001e]\\u001e\" \"</span>]\" | replace \"\\u001e,\\u001e\" \",<br>\" | replace \"\\u001e:\\u001e\" \": \" | replace \"\\u001e\" \"\" }}{{ else }}{{ template \"text\" . }}{{ end }}{{ end }}{{ $message := or .log_message .log_msg .nested_error .nested_exception (__line__) }}{{ $short := printf \"%.400s\" $message }}{{ $preview := regexReplaceAll \"(?s)^(([^\\n]*\\n){5}[^\\n]*)\\n.*$\" $short \"${1}\" }}{{ $truncated := ne $preview $message }}<div><div>{{ if .original_action }}{{ template \"text\" $preview }}{{ else }}{{ template \"body\" $preview }}{{ end }}{{ if $truncated }}…{{ end }}</div>{{ if and (not .original_action) (or .event_has_details $truncated) }}<details><summary>Vis hele logghendelsen</summary><div style=\"font-family:monospace\">{{ template \"body\" (__line__) }}</div></details>{{ end }}</div>`\n| drop __error__, __error_details__\n| keep service_name, event_summary, event_nanos, event_from, event_to, event_pod, event_container, safe_trace_id, trace_action, original_action, message_style\n| drop event_summary=\"\", original_action=\"\", trace_action=\"\"",
                         "queryType": "range",
                         "maxLines": 50
                       },
@@ -2083,22 +2116,7 @@
                       },
                       {
                         "id": "custom.width",
-                        "value": 165
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": {
-                      "id": "byName",
-                      "options": "Time"
-                    },
-                    "properties": [
-                      {
-                        "id": "custom.cellOptions",
-                        "value": {
-                          "type": "markdown",
-                          "dynamicHeight": true
-                        }
+                        "value": 112
                       }
                     ]
                   },
@@ -2123,12 +2141,17 @@
                       {
                         "id": "custom.cellOptions",
                         "value": {
-                          "type": "json-view"
+                          "type": "markdown",
+                          "dynamicHeight": true
                         }
                       },
                       {
                         "id": "custom.styleField",
                         "value": "message_style"
+                      },
+                      {
+                        "id": "custom.minWidth",
+                        "value": 220
                       }
                     ]
                   },
@@ -2156,11 +2179,11 @@
                     "properties": [
                       {
                         "id": "displayName",
-                        "value": "Detaljer"
+                        "value": "Stor hendelse"
                       },
                       {
                         "id": "custom.width",
-                        "value": 100
+                        "value": 145
                       }
                     ]
                   },
@@ -2172,7 +2195,7 @@
                     "properties": [
                       {
                         "id": "displayName",
-                        "value": "Spor"
+                        "value": "Trace"
                       },
                       {
                         "id": "custom.width",
@@ -2213,7 +2236,7 @@
                         "value": [
                           {
                             "targetBlank": true,
-                            "title": "Vis original",
+                            "title": "Åpne hele logghendelsen",
                             "url": "/d/team-esyfo-kontrollrom?orgId=1&dtab=Unders%C3%B8k-en-tjeneste&viewPanel=panel-45&var-service=${__data.fields[\"service_name\"]}&var-raw_event_nanos=${__data.fields[\"event_nanos\"]}&var-raw_event_pod=${__data.fields[\"event_pod\"]}&var-raw_event_container=${__data.fields[\"event_container\"]}&from=${__data.fields[\"event_from\"]}&to=${__data.fields[\"event_to\"]}"
                           }
                         ]
@@ -2241,7 +2264,7 @@
                         "value": [
                           {
                             "targetBlank": true,
-                            "title": "Åpne spor",
+                            "title": "Åpne trace",
                             "url": "/explore?panes=%7B%22A%22%3A%7B%22datasource%22%3A%22P8A28344D07741F8D%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22tempo%22%2C%22uid%22%3A%22P8A28344D07741F8D%22%7D%2C%22queryType%22%3A%22traceql%22%2C%22query%22%3A%22${__data.fields[\"safe_trace_id\"]}%22%2C%22filters%22%3A%5B%5D%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D&schemaVersion=1&orgId=1"
                           }
                         ]
@@ -2426,7 +2449,7 @@
               "transformations": []
             }
           },
-          "description": "Antall Faro-unntak med bekreftet produksjonsmiljø i valgt tidsrom. Klikk tallet for NAIS Issues, som grupperer hendelser og åpner med alle feilkilder. Velg Browser for nettlesergruppene. Ingen treff kan også skyldes manglende nettlesertelemetri.",
+          "description": "Antall Faro-unntak med bekreftet produksjonsmiljø i valgt tidsrom. Klikk tallet for feilgruppene rett nedenfor. Ingen treff kan også skyldes manglende nettlesertelemetri.",
           "id": 40,
           "links": [],
           "title": "Nettleserfeil",
@@ -2439,9 +2462,9 @@
                   "decimals": 0,
                   "links": [
                     {
-                      "targetBlank": true,
-                      "title": "Åpne NAIS Issues",
-                      "url": "/a/nais-apm-app/services/team-esyfo/${service:raw}?environment=prod&tab=issues&from=${__from}&to=${__to}"
+                      "targetBlank": false,
+                      "title": "Vis nettleserfeil",
+                      "url": "/d/team-esyfo-kontrollrom?orgId=1&from=${__from}&to=${__to}&dtab=Unders%C3%B8k-en-tjeneste&var-service=${service:raw}&viewPanel=panel-50"
                     }
                   ],
                   "noValue": "Ingen treff",
@@ -2481,6 +2504,212 @@
                 },
                 "textMode": "auto",
                 "wideLayout": true
+              }
+            },
+            "version": "13.1.2"
+          }
+        }
+      },
+      "panel-50": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "PEA2100DC89AE9FE2"
+                      },
+                      "group": "loki",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "direction": "backward",
+                        "editorMode": "code",
+                        "expr": "sum by (browser_group, browser_type_display, action) (count_over_time({kind=\"exception\", service_name=~\"^(aktivitetskrav-frontend|dialogmote-frontend|dinesykmeldte|meroppfolging-frontend|syfo-oppfolgingsplan-frontend|lumi-dashboard)$\", service_name=\"${service:raw}\"}\n| logfmt type, app_namespace, app_environment, value\n| label_format browser_parse_error=`{{ .__error__ }}`\n| drop __error__, __error_details__\n| app_namespace=\"\" or app_namespace=\"team-esyfo\"\n| label_format browser_environment=`{{ if and (eq .browser_parse_error \"\") (eq .app_namespace \"team-esyfo\") (or (eq .app_environment \"prod-gcp\") (eq .app_environment \"dev-gcp\")) }}{{ .app_environment }}{{ else }}ukjent{{ end }}`\n| browser_environment=\"prod-gcp\"\n| label_format safe_browser_type=`{{ if and .type (not (regexReplaceAll \"^(Error|TypeError|RangeError|ReferenceError|SyntaxError|URIError|EvalError|AggregateError|AbortError|DOMException|NetworkError|SecurityError|NotFoundError|NotAllowedError|DataCloneError|InvalidStateError|QuotaExceededError|TimeoutError|UnknownError|UnhandledRejection)$\" .type \"\")) }}{{ .type }}{{ end }}`\n| label_format browser_type_display=`{{ if .safe_browser_type }}{{ .safe_browser_type }}{{ else }}Annen / ikke oppgitt{{ end }}`\n| label_format browser_group=`{{ if or (eq .value \"Script error.\") (eq .value \"Script error\") }}Skriptfeil uten kildedetaljer{{ else if eq .value \"Failed to fetch\" }}Nettleseren kunne ikke hente ressursen{{ else if eq .value \"Load failed\" }}Innlasting mislyktes{{ else if or (eq .value \"Non-Error promise rejection\") (hasPrefix \"Non-Error promise rejection \" (.value | default \"\")) (hasPrefix \"Non-Error promise rejection:\" (.value | default \"\")) }}Promise avvist uten Error-objekt{{ else if eq .browser_type_display \"UnhandledRejection\" }}Ubehandlet avvisning av en Promise{{ else if eq .browser_type_display \"TypeError\" }}Typefeil i JavaScript{{ else if eq .browser_type_display \"Error\" }}JavaScript-feil uten kjent signatur{{ else if eq .browser_type_display \"Annen / ikke oppgitt\" }}Ukjent feiltype{{ else }}Annen nettleserfeil{{ end }}`\n| label_format action=`Les hendelser`\n| keep browser_group, browser_type_display, action\n[$__range]))",
+                        "queryType": "instant"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "Nettlesergrupper"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": [
+                {
+                  "group": "organize",
+                  "kind": "Transformation",
+                  "spec": {
+                    "options": {
+                      "excludeByName": {
+                        "Time": true
+                      },
+                      "includeByName": {},
+                      "indexByName": {
+                        "browser_group": 0,
+                        "browser_type_display": 1,
+                        "Value #Nettlesergrupper": 2,
+                        "action": 3
+                      },
+                      "renameByName": {
+                        "Value #Nettlesergrupper": "Hendelser"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "description": "Fordeling av hendelsene i nettleserkortet for valgt tidsrom. Les hendelser viser meldingene i én gruppe. I NAIS Issues kan du velge Browser for å se stacktraces og berørte økter.",
+          "id": 50,
+          "links": [
+            {
+              "targetBlank": true,
+              "title": "Åpne NAIS Issues",
+              "url": "/a/nais-apm-app/services/team-esyfo/${service:raw}?environment=prod&tab=issues&from=${__from}&to=${__to}"
+            }
+          ],
+          "title": "Nettleserfeil i produksjon · ${service:raw}",
+          "vizConfig": {
+            "group": "table",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "custom": {
+                    "align": "auto",
+                    "cellOptions": {
+                      "type": "auto"
+                    },
+                    "footer": {
+                      "reducers": []
+                    },
+                    "inspect": false,
+                    "wrapText": true
+                  },
+                  "noValue": "—",
+                  "decimals": 0,
+                  "unit": "locale"
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "browser_group"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Feilgruppe"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "browser_type_display"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "JavaScript-type"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "action"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Detaljer"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "action"
+                    },
+                    "properties": [
+                      {
+                        "id": "links",
+                        "value": [
+                          {
+                            "targetBlank": true,
+                            "title": "Les hendelser",
+                            "url": "/explore?panes=%7B%22A%22%3A%7B%22datasource%22%3A%22PEA2100DC89AE9FE2%22%2C%22compact%22%3Atrue%2C%22queries%22%3A%5B%7B%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22PEA2100DC89AE9FE2%22%7D%2C%22direction%22%3A%22backward%22%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%7Bkind%3D%5C%22exception%5C%22%2C%20service_name%3D~%5C%22%5E(aktivitetskrav-frontend%7Cdialogmote-frontend%7Cdinesykmeldte%7Cmeroppfolging-frontend%7Csyfo-oppfolgingsplan-frontend%7Clumi-dashboard)%24%5C%22%2C%20service_name%3D%5C%22${service:raw}%5C%22%7D%5Cn%7C%20logfmt%20type%2C%20app_namespace%2C%20app_environment%2C%20value%5Cn%7C%20label_format%20browser_parse_error%3D%60%7B%7B%20.__error__%20%7D%7D%60%5Cn%7C%20drop%20__error__%2C%20__error_details__%5Cn%7C%20app_namespace%3D%5C%22%5C%22%20or%20app_namespace%3D%5C%22team-esyfo%5C%22%5Cn%7C%20label_format%20browser_environment%3D%60%7B%7B%20if%20and%20(eq%20.browser_parse_error%20%5C%22%5C%22)%20(eq%20.app_namespace%20%5C%22team-esyfo%5C%22)%20(or%20(eq%20.app_environment%20%5C%22prod-gcp%5C%22)%20(eq%20.app_environment%20%5C%22dev-gcp%5C%22))%20%7D%7D%7B%7B%20.app_environment%20%7D%7D%7B%7B%20else%20%7D%7Dukjent%7B%7B%20end%20%7D%7D%60%5Cn%7C%20browser_environment%3D%5C%22prod-gcp%5C%22%5Cn%7C%20label_format%20safe_browser_type%3D%60%7B%7B%20if%20and%20.type%20(not%20(regexReplaceAll%20%5C%22%5E(Error%7CTypeError%7CRangeError%7CReferenceError%7CSyntaxError%7CURIError%7CEvalError%7CAggregateError%7CAbortError%7CDOMException%7CNetworkError%7CSecurityError%7CNotFoundError%7CNotAllowedError%7CDataCloneError%7CInvalidStateError%7CQuotaExceededError%7CTimeoutError%7CUnknownError%7CUnhandledRejection)%24%5C%22%20.type%20%5C%22%5C%22))%20%7D%7D%7B%7B%20.type%20%7D%7D%7B%7B%20end%20%7D%7D%60%5Cn%7C%20label_format%20browser_type_display%3D%60%7B%7B%20if%20.safe_browser_type%20%7D%7D%7B%7B%20.safe_browser_type%20%7D%7D%7B%7B%20else%20%7D%7DAnnen%20%2F%20ikke%20oppgitt%7B%7B%20end%20%7D%7D%60%5Cn%7C%20label_format%20browser_group%3D%60%7B%7B%20if%20or%20(eq%20.value%20%5C%22Script%20error.%5C%22)%20(eq%20.value%20%5C%22Script%20error%5C%22)%20%7D%7DSkriptfeil%20uten%20kildedetaljer%7B%7B%20else%20if%20eq%20.value%20%5C%22Failed%20to%20fetch%5C%22%20%7D%7DNettleseren%20kunne%20ikke%20hente%20ressursen%7B%7B%20else%20if%20eq%20.value%20%5C%22Load%20failed%5C%22%20%7D%7DInnlasting%20mislyktes%7B%7B%20else%20if%20or%20(eq%20.value%20%5C%22Non-Error%20promise%20rejection%5C%22)%20(hasPrefix%20%5C%22Non-Error%20promise%20rejection%20%5C%22%20(.value%20%7C%20default%20%5C%22%5C%22))%20(hasPrefix%20%5C%22Non-Error%20promise%20rejection%3A%5C%22%20(.value%20%7C%20default%20%5C%22%5C%22))%20%7D%7DPromise%20avvist%20uten%20Error-objekt%7B%7B%20else%20if%20eq%20.browser_type_display%20%5C%22UnhandledRejection%5C%22%20%7D%7DUbehandlet%20avvisning%20av%20en%20Promise%7B%7B%20else%20if%20eq%20.browser_type_display%20%5C%22TypeError%5C%22%20%7D%7DTypefeil%20i%20JavaScript%7B%7B%20else%20if%20eq%20.browser_type_display%20%5C%22Error%5C%22%20%7D%7DJavaScript-feil%20uten%20kjent%20signatur%7B%7B%20else%20if%20eq%20.browser_type_display%20%5C%22Annen%20%2F%20ikke%20oppgitt%5C%22%20%7D%7DUkjent%20feiltype%7B%7B%20else%20%7D%7DAnnen%20nettleserfeil%7B%7B%20end%20%7D%7D%60%5Cn%7C%20browser_group%3D%60${__data.fields.browser_group}%60%5Cn%7C%20browser_type_display%3D%60${__data.fields.browser_type_display}%60%5Cn%7C%20line_format%20%60%7B%7B%20if%20.value%20%7D%7D%7B%7B%20.value%20%7D%7D%7B%7B%20else%20%7D%7D%7B%7B%20.browser_group%20%7D%7D%20%C2%B7%20%7B%7B%20.browser_type_display%20%7D%7D%7B%7B%20end%20%7D%7D%60%5Cn%7C%20keep%20service_name%22%2C%22queryType%22%3A%22range%22%2C%22refId%22%3A%22A%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D&schemaVersion=1&orgId=1"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "data-links"
+                        }
+                      },
+                      {
+                        "id": "custom.width",
+                        "value": 100
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Hendelser"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.width",
+                        "value": 95
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "browser_type_display"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.width",
+                        "value": 180
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "action"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.width",
+                        "value": 132
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "cellHeight": "sm",
+                "enablePagination": false,
+                "maxRowHeight": 72,
+                "showHeader": true,
+                "sortBy": [
+                  {
+                    "desc": true,
+                    "displayName": "Hendelser"
+                  }
+                ]
               }
             },
             "version": "13.1.2"
@@ -3784,7 +4013,7 @@
                   "links": [
                     {
                       "targetBlank": true,
-                      "title": "Spor i NAIS APM",
+                      "title": "Traces i NAIS APM",
                       "url": "/a/nais-apm-app/services/team-esyfo/dinesykmeldte-backend?environment=prod&tab=traces&from=${__from}&to=${__to}"
                     }
                   ],
@@ -3963,7 +4192,7 @@
                   "links": [
                     {
                       "targetBlank": true,
-                      "title": "Spor i NAIS APM",
+                      "title": "Traces i NAIS APM",
                       "url": "/a/nais-apm-app/services/team-esyfo/dinesykmeldte-backend?environment=prod&tab=traces&from=${__from}&to=${__to}"
                     }
                   ],
@@ -4427,7 +4656,7 @@
                     {
                       "kind": "RowsLayoutRow",
                       "spec": {
-                        "title": "APM og spor",
+                        "title": "APM og traces",
                         "collapse": false,
                         "hideHeader": true,
                         "layout": {
@@ -4461,7 +4690,52 @@
                                 "spec": {
                                   "variable": "service",
                                   "operator": "matches",
-                                  "value": "^(aktivitetskrav-backend|aktivitetskrav-frontend|aktivitetskrav-microfrontend|bro-frontend|dialogmote-frontend|dialogmote-microfrontend|dinesykmeldte|dinesykmeldte-backend|esyfo-narmesteleder|esyfo-pdfgen|esyfovarsel|flaggskipet|lps-oppfolgingsplan-mottak|lumi-api|lumi-dashboard|meroppfolging-backend|meroppfolging-frontend|meroppfolging-microfrontend|narmesteleder-frontend|syfo-budstikka|syfo-dokumentporten|syfo-oppfolgingsplan-backend|syfo-oppfolgingsplan-frontend|syfomotebehov|sykepengedager-informasjon)$"
+                                  "value": "^(aktivitetskrav-backend|aktivitetskrav-microfrontend|bro-frontend|dialogmote-microfrontend|dinesykmeldte-backend|esyfo-narmesteleder|esyfo-pdfgen|esyfovarsel|flaggskipet|lps-oppfolgingsplan-mottak|lumi-api|meroppfolging-backend|meroppfolging-microfrontend|narmesteleder-frontend|syfo-budstikka|syfo-dokumentporten|syfo-oppfolgingsplan-backend|syfomotebehov|sykepengedager-informasjon)$"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "kind": "RowsLayoutRow",
+                      "spec": {
+                        "title": "APM og traces",
+                        "collapse": false,
+                        "hideHeader": true,
+                        "layout": {
+                          "kind": "GridLayout",
+                          "spec": {
+                            "items": [
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-51"
+                                  },
+                                  "height": 2,
+                                  "width": 24,
+                                  "x": 0,
+                                  "y": 0
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "conditionalRendering": {
+                          "kind": "ConditionalRenderingGroup",
+                          "spec": {
+                            "visibility": "show",
+                            "condition": "and",
+                            "items": [
+                              {
+                                "kind": "ConditionalRenderingVariable",
+                                "spec": {
+                                  "variable": "service",
+                                  "operator": "matches",
+                                  "value": "^(aktivitetskrav-frontend|dialogmote-frontend|dinesykmeldte|lumi-dashboard|meroppfolging-frontend|syfo-oppfolgingsplan-frontend)$"
                                 }
                               }
                             ]
@@ -4542,6 +4816,51 @@
                                       ]
                                     }
                                   }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "kind": "RowsLayoutRow",
+                      "spec": {
+                        "title": "Nettleserhendelser",
+                        "collapse": false,
+                        "hideHeader": true,
+                        "layout": {
+                          "kind": "GridLayout",
+                          "spec": {
+                            "items": [
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-50"
+                                  },
+                                  "height": 7,
+                                  "width": 24,
+                                  "x": 0,
+                                  "y": 0
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "conditionalRendering": {
+                          "kind": "ConditionalRenderingGroup",
+                          "spec": {
+                            "visibility": "show",
+                            "condition": "and",
+                            "items": [
+                              {
+                                "kind": "ConditionalRenderingVariable",
+                                "spec": {
+                                  "variable": "service",
+                                  "operator": "matches",
+                                  "value": "^(aktivitetskrav-frontend|dialogmote-frontend|dinesykmeldte|meroppfolging-frontend|syfo-oppfolgingsplan-frontend|lumi-dashboard)$"
                                 }
                               }
                             ]
@@ -5093,7 +5412,7 @@
       },
       {
         "type": "link",
-        "title": "Kildeversjon 32a1cf82ac",
+        "title": "Kildeversjon d03777a7f7",
         "icon": "external link",
         "tooltip": "Sammenlign kildeversjonen med JSON-filen på main. Ulik versjon betyr at denne importen avviker fra main.",
         "tags": [],

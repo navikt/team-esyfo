@@ -83,6 +83,7 @@ import {
 	browserErrorsByServiceQuery,
 	meroppfolgingUnknownBrowserCountQuery,
 	selectedBrowserErrorCountQuery,
+	selectedBrowserGroupsQuery,
 } from "./control-room-logql.ts";
 import {
 	grafanaVariable,
@@ -257,6 +258,7 @@ test("bevarer identitet, produksjon og verifiserte datakilder", () => {
 		const browserQuery = [
 			browserErrorsByServiceQuery,
 			selectedBrowserErrorCountQuery,
+			selectedBrowserGroupsQuery,
 		].includes(spec.expr);
 		const unknownBrowserQuery = spec.expr === meroppfolgingUnknownBrowserCountQuery;
 		if (unknownBrowserQuery) {
@@ -475,9 +477,9 @@ test("viser HTTP etter inventarkontrakt og særdiagnostikk bare for riktig eier"
 		assert.deepEqual(
 			visible.sort(),
 			[
-				controlRoomTraceApplications.some((app) => app.runtime.name === runtime.name)
-					? "panel-47"
-					: "panel-48",
+				...detailRows()
+					.filter(({ spec }) => spec.title === "APM og traces" && visibleForService(spec.conditionalRendering, runtime.name))
+					.map(({ spec }) => spec.layout.spec.items[0].spec.element.name),
 				"panel-15",
 				"panel-37",
 				"panel-36",
@@ -487,7 +489,7 @@ test("viser HTTP etter inventarkontrakt og særdiagnostikk bare for riktig eier"
 						s.browserIdentity.serviceName === runtime.name &&
 						s.currentImplementation.state === "configured",
 				)
-					? ["panel-40"]
+					? ["panel-40", "panel-50"]
 					: []),
 				...(expectsHttp ? ["panel-12", "panel-13", "panel-14"] : []),
 				...(runtime.name === "meroppfolging-frontend" ? ["panel-49"] : []),
@@ -498,10 +500,10 @@ test("viser HTTP etter inventarkontrakt og særdiagnostikk bare for riktig eier"
 	}
 });
 
-test("viser APM-oversikt og ufiltrert sporsøk øverst for valgt produksjonstjeneste", () => {
+test("viser APM-oversikt og ufiltrert søk etter traces øverst for valgt produksjonstjeneste", () => {
 	const rows = detailRows();
-	assert.equal(rows[0].spec.title, "APM og spor");
-	const navigation = rows.filter(({ spec }) => spec.title === "APM og spor");
+	assert.equal(rows[0].spec.title, "APM og traces");
+	const navigation = rows.filter(({ spec }) => spec.title === "APM og traces");
 	const traceNames = new Set(
 		controlRoomTraceApplications.map(({ runtime }) => runtime.name),
 	);
@@ -523,16 +525,19 @@ test("viser APM-oversikt og ufiltrert sporsøk øverst for valgt produksjonstjen
 			.replaceAll(grafanaVariable("__to"), "1700003600000");
 		const links = [...content.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)];
 		const traces = traceNames.has(runtime.name);
+		const browser = controlRoomBrowserSurfaces.some((s) =>
+			s.browserIdentity.serviceName === runtime.name && s.currentImplementation.state === "configured"
+		);
 		assert.deepEqual(
 			links.map(([, label]) => label),
-			traces ? ["Åpne NAIS APM", "Se alle spor"] : ["Åpne NAIS APM"],
+			["Åpne NAIS APM", ...(traces ? ["Se alle traces"] : []), ...(browser ? ["Åpne NAIS Issues"] : [])],
 		);
 		for (const [, label, href] of links) {
 			const url = new URL(href, "https://grafana.nav.cloud.nais.io");
 			assert.equal(url.pathname, `/a/nais-apm-app/services/team-esyfo/${runtime.name}`);
 			assert.deepEqual(Object.fromEntries(url.searchParams), {
 				environment: "prod",
-				tab: label === "Se alle spor" ? "traces" : "overview",
+				tab: label === "Se alle traces" ? "traces" : label === "Åpne NAIS Issues" ? "issues" : "overview",
 				from: "1700000000000",
 				to: "1700003600000",
 			});
@@ -596,7 +601,7 @@ test("åpner riktig signal fra hver målecelle og bevarer tjeneste og tidsrom", 
 		if (currentImplementation.state === "configured") {
 			assert.ok(
 				browserScopeByServiceQuery.includes(
-					apmDataLink(browserIdentity.serviceName, "prod", "issues"),
+					serviceInvestigationDataLink(browserIdentity.serviceName, 50),
 				),
 			);
 		}
@@ -617,6 +622,27 @@ test("åpner riktig signal fra hver målecelle og bevarer tjeneste og tidsrom", 
 		assert.equal(url.searchParams.get("from"), "${__from}");
 		assert.equal(url.searchParams.get("to"), "${__to}");
 	}
+});
+
+test("viser nettlesergrupper før serverfeil og åpner hendelser i riktig produksjonsutvalg", () => {
+	const rows = detailRows().map(({ spec }) => spec.title);
+	assert.equal(rows[rows.indexOf("Feil") + 1], "Nettleserhendelser");
+	assert.equal(rows[rows.indexOf("Nettleserhendelser") + 1], "Serverhendelser");
+	const card = panels()["panel-40"];
+	const grouped = panels()["panel-50"];
+	assert.deepEqual(values(card, "url"), [
+		serviceInvestigationDataLink(grafanaVariable("service:raw"), 50),
+	]);
+	assert.deepEqual(expressions(grouped), [selectedBrowserGroupsQuery]);
+	assert.ok(!selectedBrowserGroupsQuery.includes("topk("));
+	const urls = values(grouped, "url") as string[];
+	assert.ok(urls.includes(apmDataLink(grafanaVariable("service:raw"), "prod", "issues")));
+	const drilldown = new URL(urls.find((url) => url.startsWith("/explore?"))!, "https://grafana.test");
+	const pane = JSON.parse(drilldown.searchParams.get("panes")!).A;
+	assert.deepEqual(pane.range, { from: "${__from}", to: "${__to}" });
+	assert.match(pane.queries[0].expr, /browser_environment="prod-gcp"/);
+	assert.match(pane.queries[0].expr, /line_format .*\.value/);
+	assert.ok(pane.queries[0].expr.endsWith("| keep service_name"));
 });
 
 test("åpner Feiloversikts nettleserpanel med meroppfølging, ukjent miljø og samme tidsrom", () => {
@@ -1257,7 +1283,7 @@ test("gir nyttige APM-, trace-, logg-, feil- og runbooklenker", () => {
 	}
 	assert.ok(
 		(values(panels()["panel-10"], "title") as string[]).includes(
-			"Feilmarkerte serverspor",
+			"Traces med feilmarkerte serverkall",
 		),
 	);
 	const readinessLinks = values(panels()["panel-37"], "url") as string[];
@@ -1283,7 +1309,7 @@ test("holder Faro og serverfeil adskilt og persondata utenfor ressursen", () => 
 		expressions(buildControlRoomDashboard())
 			.filter((expr) => expr.includes('kind="exception"'))
 			.sort(),
-		[browserErrorsByServiceQuery, selectedBrowserErrorCountQuery, meroppfolgingUnknownBrowserCountQuery].sort(),
+		[browserErrorsByServiceQuery, selectedBrowserErrorCountQuery, selectedBrowserGroupsQuery, meroppfolgingUnknownBrowserCountQuery].sort(),
 	);
 	assert.ok(!panels()["panel-20"]);
 	assert.ok(serialized.includes('"autoRefresh": "2m"'));
@@ -1338,8 +1364,8 @@ test("viser feil fra Texas per identitetstilbyder med samme utvalg som varselet 
 
 test("har unik, deterministisk fanelayout uten overlapp eller foreldreløse paneler", () => {
 	const panelMap = panels();
-	const navigationRows = detailRows().filter((row) => row.spec.title === "APM og spor");
-	assert.equal(Object.keys(panelMap).length, 26 + navigationRows.length);
+	const navigationRows = detailRows().filter((row) => row.spec.title === "APM og traces");
+	assert.equal(Object.keys(panelMap).length, 27 + navigationRows.length);
 	const ids = Object.values(panelMap).map(({ spec }) => spec.id);
 	assert.equal(new Set(ids).size, ids.length);
 	const names: string[] = [];

@@ -67,7 +67,20 @@ const longPlainMessage = "Synthetic error at startup. " + "A longer explanation 
 const multilineMessage = "First line\nSecond line\nThird line\nFourth line\nFifth line\nSixth line\nLast line";
 const shortPinoMessage = 'Lagring mislyktes – tjenesten svarte "ufullstendig".';
 const unicodeBoundaryMessage = "ø".repeat(399) + "😊";
+const literalMarkup = 'Literal </details><b>example</b> & [mer](https://example.invalid) ![bilde](https://example.invalid)';
+const exactNumericJson = '{"message":"Numeric precision","counter":9007199254740993,"counter":9007199254740994,"text":"[,{}:]"}';
+const largeEvent = "Large event " + "x".repeat(8192);
+const complexEvent = JSON.stringify({ message: "Many values", values: Array(300).fill(1) });
+const deepEvent = "[".repeat(130) + "0" + "]".repeat(130);
+const plainPunctuation = ",".repeat(300);
 const messageFixtures = [
+	{ raw: deepEvent, message: deepEvent, hasOriginal: false, separate: true },
+	{ raw: plainPunctuation, message: plainPunctuation, hasOriginal: false },
+	{ raw: literalMarkup, message: literalMarkup, hasOriginal: false },
+	{ raw: JSON.stringify({ message: literalMarkup, context: { description: literalMarkup } }), message: literalMarkup, hasOriginal: true },
+	{ raw: exactNumericJson, message: "Numeric precision", hasOriginal: true },
+	{ raw: largeEvent, message: largeEvent, hasOriginal: false, truncated: true, separate: true },
+	{ raw: complexEvent, message: "Many values", hasOriginal: false, separate: true },
 	{ raw: nextActionMessage, message: nextActionMessage, hasOriginal: false },
 	{ raw: JSON.stringify({ message: "Short message" }), message: "Short message", hasOriginal: false },
 	{ raw: JSON.stringify({ msg: shortPinoMessage }), message: shortPinoMessage, hasOriginal: false },
@@ -91,6 +104,21 @@ const messageFixtures = [
 	{ raw: longPlainMessage, message: longPlainMessage, hasOriginal: true, truncated: true },
 	{ raw: multilineMessage, message: multilineMessage, hasOriginal: true, truncated: true },
 ];
+// Decode only the fixed formatter vocabulary. A source tag that escapes the
+// formatter or an unexpected active element fails the smoke.
+function readEventCell(markup: string) {
+	assert.doesNotMatch(markup, /[\r\n]/, "The log cannot start a new Markdown block");
+	const cell = /^<div><div>(.*?)<\/div>(?:<details><summary>Vis hele logghendelsen<\/summary><div style="font-family:monospace">(.*?)<\/div><\/details>)?<\/div>$/.exec(markup);
+	assert.ok(cell, "Expected an immediately visible preview and optional in-row disclosure");
+	const text = (html: string) => {
+		const escaped = html.replaceAll('<span style="display:block;padding-left:1em">', "")
+			.replaceAll("</span>", "").replaceAll("<br>", "\n");
+		assert.doesNotMatch(escaped, /[<>]/, "Source markup must remain literal text");
+		return escaped.replaceAll("&lt;", "<").replaceAll("&gt;", ">")
+			.replaceAll("&#34;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&");
+	};
+	return { preview: text(cell[1]), full: cell[2] === undefined ? undefined : text(cell[2]) };
+}
 const diagnosticFixtures = [
 	{
 		upstream: "dinesykmeldte-backend",
@@ -262,6 +290,20 @@ const browserFixtures = [
 	'app_environment="prod-gcp" type="TypeError"',
 	'app_namespace="team-esyfo" app_environment="invalid" type="TypeError"',
 	'malformed="unterminated synthetic line',
+];
+
+const browserMessageService = "dinesykmeldte";
+const browserMessageFixtures = [
+	' type="Error" value="Script error."',
+	' type="TypeError" value="Failed to fetch"',
+	' type="TypeError" value="Load failed"',
+	' type="UnhandledRejection" value="Non-Error promise rejection: synthetic private@example.test"',
+	' type="UnhandledRejection" value="Non-Error promise rejection captured with value: different fixture"',
+	' type="UnhandledRejection" value=Other',
+	' type="TypeError" value="caller with quoted value=\\"Script error.\\""',
+	' type="Error" value="Different problem" context="nested value=\\"Failed to fetch\\""',
+	' type="private@example.test" value="https://example.test/private/path"',
+	' type="TypeError"',
 ];
 
 type Vector = { metric: Record<string, string>; value: [number, string] };
@@ -455,6 +497,13 @@ async function checkLogQueries(url: string) {
 					values: browserFixtures.map((line, index) => [
 						String(BigInt(now - 120000) * 1000000n + BigInt(index)),
 						line,
+					]),
+				},
+				{
+					stream: { kind: "exception", service_name: browserMessageService },
+					values: browserMessageFixtures.map((fields, index) => [
+						String(BigInt(now - 120000) * 1000000n + BigInt(index)),
+						'app_namespace="team-esyfo" app_environment="prod-gcp"' + fields,
 					]),
 				},
 				{
@@ -783,18 +832,21 @@ async function checkLogQueries(url: string) {
 	for (const { stream, values } of serverEvents) {
 		checkMessageLabels(stream);
 		assert.equal(values.length, 1);
-		const [eventTime, message] = values[0];
+		const [eventTime, markup] = values[0];
+		const { preview: message, full } = readEventCell(markup);
 		assert.equal(stream.event_nanos, eventTime);
 		const known = stream.event_container === planService;
 		assert.equal(stream.event_summary, known ? "Kunne ikke lagre utkastet · HTTP 503" : undefined);
 		assert.equal(stream.safe_trace_id || "", known ? safeTrace : "");
-		assert.equal(stream.trace_action, known ? "Åpne spor" : undefined);
-		assert.equal(stream.original_action, known ? "Vis original" : undefined);
+		assert.equal(stream.trace_action, known ? "Åpne trace" : undefined);
+		assert.equal(stream.original_action, undefined);
 		if (!known) {
+			assert.equal(full, undefined);
 			assert.match(message, /^Synthetic (unstructured|second) failure$/);
 			continue;
 		}
 		assert.equal(message, "Synthetic private detail alice@example.com");
+		assert.equal(JSON.parse(full!).message, message);
 		const rawUrl = new URL(rowLink(serviceRawEventLink(), stream), "https://grafana.test");
 		assert.equal(rawUrl.searchParams.get("viewPanel"), "panel-45");
 		const eventMillis = Number(BigInt(eventTime) / 1000000n);
@@ -819,17 +871,33 @@ async function checkLogQueries(url: string) {
 		const time = String(planEventTime + BigInt(index));
 		const row = byTimestamp.get(time);
 		assert.ok(row, `Missing inline message at ${time}`);
+		const { preview, full } = readEventCell(row.message);
 		if (fixture.truncated) {
 			const firstSixLines = fixture.message.split("\n", 6).join("\n");
-			assert.equal(row.message, Array.from(firstSixLines).slice(0, 400).join("") + "…");
+			assert.equal(preview, Array.from(firstSixLines).slice(0, 400).join("") + "…");
+		} else if (fixture.raw === structuredFallback) {
+			assert.deepEqual(JSON.parse(preview), JSON.parse(fixture.raw));
 		} else {
-			assert.equal(row.message, fixture.message);
+			assert.equal(preview, fixture.message);
 		}
 		assert.equal(row.stream.event_summary, undefined);
 		assert.equal(row.stream.trace_action, undefined);
-		assert.equal(row.stream.original_action, fixture.hasOriginal ? "Vis original" : undefined,
-			`Original link for fixture ${index} (${fixture.message.slice(0, 48)})`);
+		assert.equal(row.stream.original_action, fixture.separate ? "Åpne hele logghendelsen" : undefined);
 		if (fixture.hasOriginal) {
+			assert.ok(full, `Missing inline detail for fixture ${index}`);
+			if (fixture.raw.startsWith("{")) {
+				assert.deepEqual(JSON.parse(full), JSON.parse(fixture.raw));
+			} else {
+				assert.equal(full, fixture.raw);
+			}
+			if (fixture.raw === exactNumericJson) {
+				assert.match(full, /"counter": 9007199254740993,\s*"counter": 9007199254740994/);
+			}
+		} else {
+			assert.equal(full, undefined);
+		}
+		if (fixture.separate) {
+			assert.ok(row.message.length < 1000, "Large or complex source must stay out of the table payload");
 			const url = new URL(rowLink(serviceRawEventLink(), row.stream), "https://grafana.test");
 			const original: Stream[] = await request(rawPanelQuery(url.searchParams), messageFixtureService, true);
 			assert.deepEqual(original.flatMap(({ values }) => values), [[time, fixture.raw]]);
@@ -1156,13 +1224,45 @@ async function checkLogQueries(url: string) {
 	assert.equal(total(unknownFromCard), total(await request(browserLinkTarget)));
 	assert.deepEqual(await request(panelQuery(40), meroppfolging), [], "No verified production event");
 	assert.deepEqual(await request(panelQuery(49), diagnosticService), [], "Wrong service cannot open the unknown card");
+	const browserPanel = buildControlRoomDashboard().spec.elements as Record<string, {
+		spec: { vizConfig: { spec: { fieldConfig: { overrides: Array<{ properties: Array<{ id: string; value: unknown }> }> } } } };
+	}>;
+	const groupLink = browserPanel["panel-50"].spec.vizConfig.spec.fieldConfig.overrides
+		.flatMap(({ properties }) => properties)
+		.find(({ id }) => id === "links")!.value as Array<{ url: string }>;
+	const groupPane = JSON.parse(new URL(groupLink[0].url, "https://grafana.test").searchParams.get("panes")!).A;
+	const groups: Vector[] = await request(panelQuery(50), browserMessageService);
+	assert.equal(total(groups), browserMessageFixtures.length);
+	assert.equal(total(groups), total(await request(panelQuery(40), browserMessageService)));
+	assert.deepEqual(await request(panelQuery(50), service), []);
+	assert.deepEqual(await request(panelQuery(50), meroppfolging), []);
+	for (const { metric, value } of groups) {
+		assert.deepEqual(Object.keys(metric).sort(), ["action", "browser_group", "browser_type_display"]);
+		assert.doesNotMatch(JSON.stringify(metric), /private|https:|synthetic/);
+		const expr = groupPane.queries[0].expr
+			.replaceAll('${__data.fields.browser_group}', metric.browser_group)
+			.replaceAll('${__data.fields.browser_type_display}', metric.browser_type_display);
+		const hits: Stream[] = await request(expr, browserMessageService, true);
+		const lines = hits.flatMap(({ values }) => values.map(([, line]) => line));
+		assert.equal(lines.length, Number(value[1]), metric.browser_group);
+		assert.ok(lines.every((line) => !line.includes('app_namespace=')));
+		if (metric.browser_group === "Skriptfeil uten kildedetaljer") assert.deepEqual(lines, ["Script error."]);
+		if (metric.browser_group === "Nettleseren kunne ikke hente ressursen") assert.deepEqual(lines, ["Failed to fetch"]);
+		if (metric.browser_group === "Innlasting mislyktes") assert.deepEqual(lines, ["Load failed"]);
+	}
+	assert.deepEqual(Object.fromEntries(groups.map(({ metric, value }) => [metric.browser_group, Number(value[1])])), {
+		"Skriptfeil uten kildedetaljer": 1, "Nettleseren kunne ikke hente ressursen": 1,
+		"Innlasting mislyktes": 1, "Promise avvist uten Error-objekt": 2,
+		"Ubehandlet avvisning av en Promise": 1, "Typefeil i JavaScript": 2,
+		"JavaScript-feil uten kjent signatur": 1, "Ukjent feiltype": 1,
+	});
 	const fleetBrowser: Vector[] = await request(browserErrorsByServiceQuery);
 	const selectedBrowserErrorCountQuery = panelQuery(40);
 	assert.deepEqual(
 		Object.fromEntries(
 			fleetBrowser.map(({ metric, value }) => [metric.service_name, value[1]]),
 		),
-		{ [diagnosticService]: "2", [planService]: "73" },
+		{ [diagnosticService]: "2", [planService]: "73", [browserMessageService]: String(browserMessageFixtures.length) },
 		"Fleet counts only verified prod exceptions for configured browser identities",
 	);
 	assert.equal(

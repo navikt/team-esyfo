@@ -2,22 +2,24 @@
 
 [Åpne Team eSyfo – Kontrollrom](https://grafana.nav.cloud.nais.io/d/team-esyfo-kontrollrom)
 
-Kontrollrommet viser teamets tjenester i produksjon. I **Oversikt** kan du klikke på tjenestenavnet for å åpne hele driftsbildet. Klikker du på et tall, kommer du direkte til hendelsene, sporene eller poddene bak signalet.
+Kontrollrommet viser teamets tjenester i produksjon. I **Oversikt** kan du klikke på tjenestenavnet for å åpne hele driftsbildet. Klikker du på et tall, kommer du direkte til hendelser, traces eller podder for tjenesten.
 
 ## Fra signal til hendelse
 
 | I tjenesteraden | Dette åpnes i samme tidsrom |
 |---|---|
-| Serverloggfeil | **Siste serverfeil** for tjenesten. Les meldingen direkte i raden. Når appen oppgir hendelsestype, operasjon eller HTTP-status, står det ved siden av. **Åpne spor** følger en gyldig spor-ID fra raden. Listen viser de 50 nyeste treffene. |
-| Nettleserfeil | **Issues** i NAIS APM for nettleserflaten. Der er like feil samlet, med forekomster, berørte økter og stack når den finnes. En økt kan ha flere hendelser. For meroppfølging viser tjenestefanen også **Nettleserfeil · ukjent miljø**. Klikk på tallet for å se fordelingen per feiltype. |
-| Feilmarkerte kall | **Traces** i NAIS APM, filtrert til feilmarkerte serverspor for tjenesten. |
+| Serverloggfeil | **Siste serverfeil** for tjenesten. Les meldingen direkte i raden. Når appen oppgir hendelsestype, operasjon eller HTTP-status, står det ved siden av. **Åpne trace** følger en gyldig trace-ID fra raden. Listen viser de 50 nyeste treffene. |
+| Nettleserfeil | **Nettleserfeil i produksjon** for tjenesten. Tabellen viser feilgruppe, JavaScript-type og antall. Velg **Les hendelser** for å lese meldingene i en gruppe. **Åpne NAIS Issues** viser blant annet berørte økter og tilgjengelige stacktraces. |
+| Feilmarkerte kall | **Traces med feilmarkerte serverkall** i NAIS APM for tjenesten. |
 | Omstarter | Podtabellen med observerte avslutningsårsaker, siste avslutning og exit-kode. Podnavnet åpner loggene for podden. |
 
-Øverst i **Undersøk en tjeneste** åpner **Åpne NAIS APM** tjenestens side i produksjon. **Se alle spor** åpner Traces med samme tjeneste og tidsrom. Her finner du også klientkall og asynkrone operasjoner når tjenesten har sendt slike spor.
+Øverst i **Undersøk en tjeneste** åpner **Åpne NAIS APM** tjenestens side i produksjon. **Se alle traces** åpner Traces med samme tjeneste og tidsrom. Her finner du også klientkall og asynkrone operasjoner når tjenesten har sendt traces for dem.
 
-**Siste serverfeil** henter meldingen fra `message`, `msg`, `err.message` eller `exception.message`. Vanlige tekstlogger vises som de er. Et kort JSON-objekt uten meldingsfelt vises med innrykk. Forhåndsvisningen viser inntil 400 tegn og seks tekstlinjer. **Vis original** vises når teksten er forkortet eller originalen har flere felt, for eksempel en stacktrace.
+**Siste serverfeil** henter meldingen fra `message`, `msg`, `err.message` eller `exception.message`. Vanlige tekstlogger vises som de er. Et kort JSON-objekt uten meldingsfelt vises med innrykk. Forhåndsvisningen viser inntil 400 tegn og seks tekstlinjer. Velg **Vis hele logghendelsen** for å folde ut resten av teksten og eventuelle tilleggsfelt rett i raden. JSON vises med innrykk. For svært store hendelser åpner **Åpne hele logghendelsen** den formaterte loggen i et eget panel.
 
-I tjenestefanen åpner **Les serverlogger** de 200 nyeste linjene på alle nivåer i samme tidsrom. Tekstlinjer beholder linjeskift, og JSON uten eget meldingsfelt vises med innrykk. Når du åpner en feilrad, finner Grafana linjene med samme nanosekund, pod og container. Dersom flere linjer har alle tre verdiene felles, vises de sammen. Tjenestefanen har en lokal tjenestevelger. Her finnes også replikaer, HTTP-målinger for servere og teamets egne signaler for meldingsbehandling, jobber og avhengigheter. Tidsvelgeren gjelder begge fanene. Oversikten beholder alle forventede tjenester også når målinger mangler.
+Nettlesertabellen vises for tjenester med egne nettlesermålinger. Hver hendelse telles én gang. Kjente meldinger som `Failed to fetch` og `Script error.` har egne grupper. Øvrige hendelser grupperes etter JavaScript-type. For meroppfølging åpner **Nettleserfeil · ukjent miljø** en egen fordeling av hendelser som mangler miljømerking.
+
+I tjenestefanen åpner **Les serverlogger** de 200 nyeste linjene på alle nivåer i samme tidsrom. Tekstlinjer beholder linjeskift, og JSON uten eget meldingsfelt vises med innrykk. Når du følger lenken til det egne loggpanelet, henter Grafana linjene med samme nanosekund, pod og container. Dersom flere linjer har alle tre verdiene felles, vises de sammen. Tjenestefanen har en lokal tjenestevelger. Her finnes også replikaer, HTTP-målinger for servere og teamets egne signaler for meldingsbehandling, jobber og avhengigheter. Tidsvelgeren gjelder begge fanene. Oversikten beholder alle forventede tjenester også når målinger mangler.
 
 Tilstandstall for replikaer, køstørrelse og tid siden poll viser siste måling ved slutten av valgt tidsrom. Grafer viser utviklingen gjennom perioden; rater beregnes i løpende intervaller, ikke som periodetotaler. Jobbpanelet viser om feilstatus ble observert i perioden, ikke antall nye jobbfeil.
 

@@ -1,6 +1,6 @@
 # Design av driftsdashboardene
 
-[Kontrollrommet](./kontrollrom) er teamets inngang til produksjonsdrift. **Oversikt** viser hvor et signal kommer fra. Tjenestefanen samler serverhendelser, podhistorikk og signaler som teamet selv vedlikeholder. Nettleserfeil og spor åpnes direkte i NAIS APM med tjeneste og tidsrom.
+[Kontrollrommet](./kontrollrom) er teamets inngang til produksjonsdrift. **Oversikt** viser hvor et signal kommer fra. Tjenestefanen samler servermeldinger, grupperte nettleserfeil, podhistorikk og tjenestens egne signaler. NAIS APM gir tilgang til traces og berørte nettleserøkter for samme tjeneste og tidsrom.
 
 [Feiloversikt og Feildetaljer](./feildrilldown) er tilgjengelige for lagrede lenker, sammenligning med testmiljø og arbeid med loggkontraktene.
 
@@ -11,7 +11,7 @@
 3. **Farger skal bety noe.** En omstart eller kort kapasitetsreduksjon er et undersøkelsessignal, ikke automatisk en hendelse med brukerimpact. Ukjente målinger skal verken bli rødt null eller grønn friskmelding.
 4. **Grafikk skal svare på et spørsmål.** Tidsserier viser når noe endret seg. Horisontale stolper viser hvilke tjenester som bidrar mest. Tabeller beholder feiltype, kode og operasjon der eksakt identitet er nødvendig for feilsøking.
 5. **Presist språk uten kontraktstøy.** Vi teller logghendelser, ikke incidents eller brukere. OTel-feilstatus er feilmarkerte kall, ikke automatisk HTTP 5xx. Korte paneltitler og skjult panelinfo erstatter forklaringsvegger.
-6. **Bruk plattformens gravemuligheter.** Et presist Explore-søk bevarer vår feilgruppe. Logs Drilldown gir kontekst i tjenestens øvrige logger. NAIS APM har egen gruppering og tracing; det er ikke et løfte om identisk feilgruppe.
+6. **Bruk plattformens gravemuligheter.** Et presist Explore-søk bevarer vår feilgruppe. Logs Drilldown gir kontekst i tjenestens øvrige logger. NAIS APM viser traces og bruker sin egen feilgruppering.
 
 Dette er designvalg basert på gjennomgang av kode, produksjonsdata og dokumenterte prinsipper, ikke en gjennomført brukertest. Vi bør observere hvordan teamet løser neste reelle hendelse: finner de riktig tjeneste, forstår de tidsrommet, og kommer de til et nyttig forløp uten å skrive en spørring?
 

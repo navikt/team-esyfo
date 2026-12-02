@@ -51,7 +51,7 @@ Uttrykket nullfyller bare 5xx-telleren når totaltrafikken finnes; manglende tot
 
 1. Se runtimefeil, restarts og ready/desired uavhengig av HTTP-panelene.
 2. Klikk **Serverloggfeil** i tjenesteraden og les hendelsene i det samme tidsrommet.
-3. Bruk hendelsestype, feilkode og operasjon fra hendelsen. Følg sporlenken når den finnes. Nettleserfeil åpnes i NAIS Issues fra egen kolonne.
+3. Bruk hendelsestype, feilkode og operasjon fra hendelsen. Velg **Åpne trace** når lenken finnes. Velg **Nettleserfeil** i tjenesteraden for å se feilgrupper og lese nettlesermeldingene.
 4. Kontroller nylige endringer i NAIS Console/GitHub. Kontrollrommet viser foreløpig ikke verifisert deploy-SHA eller deploytid; pod-alder er ikke deploybevis.
 
 ## 4. Velg handling
@@ -84,7 +84,7 @@ Uttrykket nullfyller bare 5xx-telleren når totaltrafikken finnes; manglende tot
 
 Kjør som tabletop eller i dev med en ufarlig testtjeneste:
 
-1. Bruk et tidsrom med kjent trafikk og bekreft lenkene til serverhendelser, nettleserfeil, spor og omstarter.
+1. Bruk et tidsrom med kjent trafikk og bekreft lenkene til serverhendelser, nettleserfeil, traces og omstarter.
 2. Bruk et tidsrom eller en HTTP-tjeneste uten aktuell SERVER-serie og bekreft at den står som `Sett siste 30 min`/`Ingen nyere data`, uten å påstå verken feil eller frisk tjeneste.
 3. Bruk en kjent runtimefeil uten OTel-feil og bekreft at sannhetene ikke kollapses.
 4. Avbryt testen hvis den krever produksjonsfeil, ekte payload eller personidentifikator.

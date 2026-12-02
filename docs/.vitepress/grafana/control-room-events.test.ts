@@ -49,7 +49,7 @@ test("standardpanelet viser meldingen direkte for samme serverutvalg som tellere
 		/service_name=\$\{service:doublequote\}/,
 	);
 	assert.match(serviceErrorEventsQuery, /log_message="message", log_msg="msg"/);
-	assert.match(serviceErrorEventsQuery, /else }}{{ __line__/);
+	assert.match(serviceErrorEventsQuery, /\.nested_exception \(\__line__\)/);
 	const retainedFields = serviceErrorEventsQuery.split("| keep").at(-1);
 	assert.ok(retainedFields);
 	assert.doesNotMatch(
@@ -69,7 +69,7 @@ test("standardpanelet viser meldingen direkte for samme serverutvalg som tellere
 	assert.ok(
 		properties("Line").some(
 			(p) =>
-				p.id === "custom.cellOptions" && Object(p.value).type === "json-view",
+				p.id === "custom.cellOptions" && Object(p.value).type === "markdown",
 		),
 	);
 	assert.ok(
@@ -78,7 +78,7 @@ test("standardpanelet viser meldingen direkte for samme serverutvalg som tellere
 		),
 	);
 	assert.ok(
-		properties("Time").some(
+		properties("Line").some(
 			(p) =>
 				p.id === "custom.cellOptions" && Object(p.value).dynamicHeight === true,
 		),
@@ -88,7 +88,7 @@ test("standardpanelet viser meldingen direkte for samme serverutvalg som tellere
 	);
 });
 
-test("tomt Loki-resultat gir egen melding uten å fylle manglende spor i ekte rader", () => {
+test("tomt Loki-resultat gir egen melding og lar trace-feltet stå tomt i rader uten trace-ID", () => {
 	const panel = serviceErrorEventsPanel().spec;
 	const fieldFilter = panel.data.spec.transformations.find(
 		(item) => item.group === "filterFields",
@@ -168,7 +168,7 @@ test("formatert rålogg åpner Grafana for kilden og nanosekundet på valgt rad"
 	}
 });
 
-test("spor bruker radens validerte ID og produksjonens Tempo", () => {
+test("trace-lenken bruker radens validerte ID og produksjonens Tempo", () => {
 	const overrides =
 		serviceErrorEventsPanel().spec.vizConfig.spec.fieldConfig.overrides;
 	const property = overrides.find(
@@ -180,6 +180,11 @@ test("spor bruker radens validerte ID og produksjonens Tempo", () => {
 		(property) => property.id === "links",
 	)?.value;
 	assert.ok(Array.isArray(link));
+	assert.equal(link[0].title, "Åpne trace");
+	assert.match(
+		serviceErrorEventsQuery,
+		/trace_action=`{{ if \.safe_trace_id }}Åpne trace/,
+	);
 	const selected = pane(link[0].url);
 	assert.equal(selected.datasource, PROD_TEMPO_DATASOURCE_UID);
 	assert.equal(selected.queries[0].query, eventRow.safe_trace_id);

@@ -488,7 +488,7 @@
               ]
             }
           },
-          "description": "Velg Logger med samme trace for alle nivåer og relevante tjenester med samme trace-ID i det valgte tidsrommet. Åpne trace krever at sporet er samplet, eksportert og fortsatt lagret. Hvis ingen trace finnes, velg Flere loggvalg og Tjenestelogger ±2 min på hendelsen over.",
+          "description": "Velg Logger med samme trace for alle nivåer og relevante tjenester med samme trace-ID i det valgte tidsrommet. Åpne trace krever at Tempo har en samplet og eksportert trace med denne ID-en. Hvis ingen trace finnes, velg Flere loggvalg og Tjenestelogger ±2 min på hendelsen over.",
           "id": 3,
           "links": [
             {
@@ -787,7 +787,7 @@
       },
       {
         "type": "link",
-        "title": "Kildeversjon 6e01ba2e5f",
+        "title": "Kildeversjon 11b37c381a",
         "icon": "external link",
         "tooltip": "Sammenlign kildeversjonen med JSON-filen på main. Ulik versjon betyr at denne importen avviker fra main.",
         "tags": [],
@@ -832,7 +832,7 @@
             "text": "prod-gcp",
             "value": "prod"
           },
-          "description": "Miljø for feil i tjenestene, tracing og loggdata. Gjelder ikke nettleserfeil.",
+          "description": "Miljø for feil i tjenestene, traces og loggdata. Gjelder ikke nettleserfeil.",
           "hide": "dontHide",
           "includeAll": false,
           "label": "Miljø",

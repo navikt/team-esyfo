@@ -13,11 +13,11 @@ Browserdelen i Kontrollrommet skiller kildekodekonfigurasjon fra operative måli
 
 ## 2. Triage et browser-unntak
 
-1. Klikk tallet i **Nettleserfeil** i kontrollrommet. NAIS Issues åpnes for riktig flate og tidsrom. Velg **Browser** for å avgrense listen til nettleserhendelser.
-2. Sammenlign **forekomster** med **berørte økter**. Åpne feilgruppen og bruk stack eller kildefil når de finnes. Meldingen `Script error.` alene forteller ikke hvilket skript som feilet.
+1. Klikk tallet i **Nettleserfeil** i Kontrollrom. I **Nettleserfeil i produksjon** ser du hvilke feilgrupper som utgjør tallet. Velg **Les hendelser** på en rad for å se meldingene fra den gruppen i valgt tidsrom.
+2. Velg **Åpne NAIS Issues** og deretter **Browser** for å sammenligne **forekomster** med **berørte økter**. Åpne feilgruppen og bruk stack eller kildefil når de finnes. Meldingen `Script error.` alene forteller ikke hvilket skript som feilet.
 3. Ikke summer hendelser på tvers av flater med ulik eller ukjent samplingrate.
 4. Omtal en exception som en **samplet hendelse**, ikke en session eller bruker.
-5. Koble til backendspor bare når en sanitert trace-/correlation-identitet faktisk finnes.
+5. Følg en trace til backend når hendelsen har en gyldig trace-ID.
 
 For aktivitetskrav, dialogmøte, dinesykmeldte og oppfølgingsplan sender NAIS-klienten også `console.error` som nettleserunntak. Kall fra dekoratøren eller andre innlastede skript kan derfor vises under vertsappen. Oppfølgingsplan filtrerer to kjente meldinger om henting og fornyelse av sesjon. Lumi og meroppfølging har slått av konsollfangst. [NAIS-klientens håndtering av konsollfeil](https://github.com/nais/apm/blob/46a06db8d8f72da68cfc2ed4ed86fe433e64dc6a/src/console.ts) · [Oppfølgingsplanens filter](https://github.com/navikt/syfo-oppfolgingsplan-frontend/blob/6f5cb482e49b4bab4c97b36d9b001a7e0355acdc/src/instrumentation/browser.ts)
 
