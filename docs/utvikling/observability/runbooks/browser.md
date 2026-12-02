@@ -19,6 +19,8 @@ Browserdelen i Kontrollrommet skiller kildekodekonfigurasjon fra operative måli
 4. Omtal en exception som en **samplet hendelse**, ikke en session eller bruker.
 5. Koble til backendspor bare når en sanitert trace-/correlation-identitet faktisk finnes.
 
+For aktivitetskrav, dialogmøte, dinesykmeldte og oppfølgingsplan sender NAIS-klienten også `console.error` som nettleserunntak. Kall fra dekoratøren eller andre innlastede skript kan derfor vises under vertsappen. Oppfølgingsplan filtrerer to kjente meldinger om henting og fornyelse av sesjon. Lumi og meroppfølging har slått av konsollfangst. [NAIS-klientens håndtering av konsollfeil](https://github.com/nais/apm/blob/46a06db8d8f72da68cfc2ed4ed86fe433e64dc6a/src/console.ts) · [Oppfølgingsplanens filter](https://github.com/navikt/syfo-oppfolgingsplan-frontend/blob/6f5cb482e49b4bab4c97b36d9b001a7e0355acdc/src/instrumentation/browser.ts)
+
 ## 3. Privacy og sikker deling
 
 - Ikke bruk rå URL eller fritekst som paneldimensjon; path-parametre og query-parametre kan inneholde persondata.

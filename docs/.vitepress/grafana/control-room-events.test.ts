@@ -35,7 +35,7 @@ const pane = (link: string) => {
 	return JSON.parse(panes).A;
 };
 
-test("standardpanelet viser sammendrag for samme serverutvalg som telleren", () => {
+test("standardpanelet viser meldingen direkte for samme serverutvalg som telleren", () => {
 	const panel = serviceErrorEventsPanel().spec;
 	assert.equal(panel.id, 44);
 	assert.equal(
@@ -48,19 +48,44 @@ test("standardpanelet viser sammendrag for samme serverutvalg som telleren", () 
 		serviceErrorEventsQuery,
 		/service_name=\$\{service:doublequote\}/,
 	);
-	assert.match(serviceErrorEventsQuery, /line_format `{{ \.event_summary }}`/);
-	assert.doesNotMatch(
-		serviceErrorEventsQuery,
-		/__line__|\.message|\.msg|\.stack|\.value/,
-	);
+	assert.match(serviceErrorEventsQuery, /log_message="message", log_msg="msg"/);
+	assert.match(serviceErrorEventsQuery, /else }}{{ __line__/);
 	const retainedFields = serviceErrorEventsQuery.split("| keep").at(-1);
 	assert.ok(retainedFields);
 	assert.doesNotMatch(
 		retainedFields,
-		/error_code|event_type|trace_id_extracted/,
+		/log_message|log_msg|nested_error|error_code|event_type|trace_id_extracted/,
 	);
-	assert.match(serviceErrorEventsQuery, /Feil uten oppgitt hendelsestype/);
+	assert.doesNotMatch(
+		serviceErrorEventsQuery,
+		/Feil uten oppgitt hendelsestype/,
+	);
 	assert.match(serviceErrorEventsQuery, /Kunne ikke lagre utkastet/);
+	const overrides = panel.vizConfig.spec.fieldConfig.overrides;
+	const properties = (name: string) =>
+		overrides
+			.filter((item) => item.matcher.options === name)
+			.flatMap<{ id: string; value: unknown }>((item) => item.properties);
+	assert.ok(
+		properties("Line").some(
+			(p) =>
+				p.id === "custom.cellOptions" && Object(p.value).type === "json-view",
+		),
+	);
+	assert.ok(
+		properties("Line").some(
+			(p) => p.id === "custom.styleField" && p.value === "message_style",
+		),
+	);
+	assert.ok(
+		properties("Time").some(
+			(p) =>
+				p.id === "custom.cellOptions" && Object(p.value).dynamicHeight === true,
+		),
+	);
+	assert.ok(
+		overrides.every((item) => item.matcher.options !== "message_action"),
+	);
 });
 
 test("tomt Loki-resultat gir egen melding uten å fylle manglende spor i ekte rader", () => {
@@ -68,11 +93,16 @@ test("tomt Loki-resultat gir egen melding uten å fylle manglende spor i ekte ra
 	const fieldFilter = panel.data.spec.transformations.find(
 		(item) => item.group === "filterFields",
 	);
-	assert.deepEqual(fieldFilter?.spec, {
-		options: {
-			exclude: { id: "byValue", options: { reducer: "countAll", value: 0 } },
-		},
+	const filter = fieldFilter?.spec as {
+		options: { include: { options: { names: string[] } }; exclude: unknown };
+	};
+	assert.deepEqual(filter.options.exclude, {
+		id: "byValue",
+		options: { reducer: "countAll", value: 0 },
 	});
+	const names = filter.options.include.options.names;
+	assert.ok(names.includes("Line") && names.includes("Time"));
+	assert.ok(!names.includes("labels") && !names.includes("message_action"));
 	assert.equal(
 		panel.vizConfig.spec.fieldConfig.defaults.noValue,
 		"Ingen serverfeil funnet i valgt tidsrom",

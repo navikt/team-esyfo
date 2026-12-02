@@ -1703,7 +1703,7 @@
                 {
                   "kind": "CustomVariable",
                   "spec": {
-                    "allValue": "^(aktivitetskrav-frontend|dialogmote-frontend|dinesykmeldte|meroppfolging-frontend|syfo-oppfolgingsplan-frontend)$",
+                    "allValue": "^(aktivitetskrav-frontend|dialogmote-frontend|dinesykmeldte|meroppfolging-frontend|syfo-oppfolgingsplan-frontend|lumi-dashboard)$",
                     "allowCustomValue": false,
                     "current": {
                       "text": "All",
@@ -1718,7 +1718,7 @@
                     "multi": true,
                     "name": "browser_app",
                     "options": [],
-                    "query": "aktivitetskrav-frontend : aktivitetskrav-frontend,dialogmote-frontend : dialogmote-frontend,dinesykmeldte : dinesykmeldte,meroppfolging-frontend : meroppfolging-frontend,syfo-oppfolgingsplan-frontend : syfo-oppfolgingsplan-frontend",
+                    "query": "aktivitetskrav-frontend : aktivitetskrav-frontend,dialogmote-frontend : dialogmote-frontend,dinesykmeldte : dinesykmeldte,meroppfolging-frontend : meroppfolging-frontend,syfo-oppfolgingsplan-frontend : syfo-oppfolgingsplan-frontend,lumi-dashboard : lumi-dashboard",
                     "skipUrlSync": false,
                     "valuesFormat": "csv"
                   }
@@ -1756,7 +1756,7 @@
       },
       {
         "type": "link",
-        "title": "Kildeversjon 8824b57226",
+        "title": "Kildeversjon 1d5e73f95a",
         "icon": "external link",
         "tooltip": "Sammenlign kildeversjonen med JSON-filen på main. Ulik versjon betyr at denne importen avviker fra main.",
         "tags": [],

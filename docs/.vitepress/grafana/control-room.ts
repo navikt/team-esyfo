@@ -1,5 +1,6 @@
 import { withSourceVersion } from "./source-version.ts";
 import {
+	applicationRegex,
 	BROWSER_RUNBOOK_URL,
 	BUDSTIKKA_RUNBOOK_URL,
 	CONTROL_ROOM_GUIDE_URL,
@@ -8,6 +9,7 @@ import {
 	controlRoomApplications,
 	controlRoomBrowserSurfaces,
 	controlRoomServerApplications,
+	controlRoomTraceApplications,
 	DESERIALIZATION_RUNBOOK_URL,
 	lifecycleLabel,
 	MOTEBEHOV_RUNBOOK_URL,
@@ -32,6 +34,8 @@ import {
 } from "./runtime-links.ts";
 import {
 	browserErrorsByServiceQuery,
+	meroppfolgingBrowserService,
+	meroppfolgingUnknownBrowserCountQuery,
 	selectedBrowserErrorCountQuery,
 } from "./control-room-logql.ts";
 import {
@@ -45,6 +49,7 @@ import {
 	serviceLogScopePattern,
 	serviceLogsPanel,
 } from "./control-room-logs.ts";
+import { ERROR_DASHBOARD_UID } from "./error-drilldown.ts";
 import { runtimeErrorPipeline } from "./runtime-logql.ts";
 
 export { apmDataLink, runtimeLogsDataLink } from "./runtime-links.ts";
@@ -394,6 +399,45 @@ const queryGroup = (
 	kind: "QueryGroup",
 	spec: { queries, queryOptions: {}, transformations },
 });
+
+// Each service gets one slim navigation row, including when its profile has no traces.
+const serviceNavigationGroups = [
+	{ id: 47, applications: controlRoomTraceApplications, hasTraces: true },
+	{
+		id: 48,
+		applications: controlRoomApplications.filter(
+			(application) => !controlRoomTraceApplications.includes(application),
+		),
+		hasTraces: false,
+	},
+].filter(({ applications }) => applications.length > 0);
+
+const serviceNavigationPanel = (id: number, hasTraces: boolean) => {
+	const links = [`[Åpne NAIS APM](${apmDataLink(SERVICE_VARIABLE)})`];
+	if (hasTraces) {
+		links.push(`[Se alle spor](${apmDataLink(SERVICE_VARIABLE, "prod", "traces")})`);
+	}
+	return {
+		kind: "Panel",
+		spec: {
+			id,
+			title: "",
+			description: "",
+			transparent: true,
+			links: [],
+			data: queryGroup([]),
+			vizConfig: {
+				kind: "VizConfig",
+				group: "text",
+				version: GRAFANA_VERSION,
+				spec: {
+					options: { mode: "markdown", content: links.join(" &nbsp;·&nbsp; ") },
+					fieldConfig: { defaults: {}, overrides: [] },
+				},
+			},
+		},
+	};
+};
 
 type Threshold = { color: string; value: number };
 type ValueMapping = {
@@ -1154,7 +1198,7 @@ const serviceCondition = (
 const errorCardsLayout = {
 	kind: "AutoGridLayout",
 	spec: {
-		maxColumnCount: 2,
+		maxColumnCount: 3,
 		columnWidthMode: "narrow",
 		rowHeightMode: "custom",
 		rowHeight: 106,
@@ -1171,6 +1215,13 @@ const errorCardsLayout = {
 						"matches",
 						`^(${configuredBrowserSurfaces.map(({ browserIdentity }) => browserIdentity.serviceName).join("|")})$`,
 					),
+				},
+			},
+			{
+				kind: "AutoGridLayoutItem",
+				spec: {
+					element: { kind: "ElementReference", name: "panel-49" },
+					conditionalRendering: serviceCondition("equals", meroppfolgingBrowserService),
 				},
 			},
 		],
@@ -1242,6 +1293,12 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 			"Produksjonsoversikt for Team eSyfo: observerte feil, omstarter, replikaer og måledata. Finn tjenesten og gå videre til APM, tracing, feilgrupper eller logger.",
 		editable: false,
 		elements: {
+			...Object.fromEntries(
+				serviceNavigationGroups.map(({ id, hasTraces }) => [
+					`panel-${id}`,
+					serviceNavigationPanel(id, hasTraces),
+				]),
+			),
 			"panel-2": statPanel({
 				id: 2,
 				title: "Feilmarkerte kall",
@@ -1404,6 +1461,23 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 					dataLink(
 						"Åpne NAIS Issues",
 						apmDataLink(SERVICE_VARIABLE, "prod", "issues"),
+					),
+				],
+			}),
+			"panel-49": statPanel({
+				id: 49,
+				title: "Nettleserfeil · ukjent miljø",
+				description:
+					"Mer oppfølging sender nettleserhendelser uten team- og miljømetadata. Her vises Faro-unntak som ikke kan tilordnes et miljø. Produksjonstallet vises separat. Klikk tallet for å se feiltypene i valgt tidsrom.",
+				query: lokiQuery("Ukjent miljø", meroppfolgingUnknownBrowserCountQuery),
+				unit: "short",
+				thresholds: neutralThresholds,
+				decimals: 0,
+				noValue: "Ingen treff",
+				dataLinks: [
+					dataLink(
+						"Vis nettleserfeil med ukjent miljø",
+						`/d/${ERROR_DASHBOARD_UID}?orgId=1&viewPanel=panel-5&var-browser_app=${meroppfolgingBrowserService}&var-browser_environment=ukjent&from=${FROM}&to=${TO}`,
 					),
 				],
 			}),
@@ -1649,6 +1723,13 @@ export const buildControlRoomDashboard = (): GrafanaDashboardResource => withSou
 								kind: "RowsLayout",
 								spec: {
 									rows: [
+										...serviceNavigationGroups.map(({ id, applications }) =>
+											detailSection(
+												"APM og spor",
+												[layoutItem(`panel-${id}`, 0, 0, 24, 2)],
+												serviceCondition("matches", applicationRegex(applications)),
+											),
+										),
 										detailSection("Feil", errorCardsLayout),
 										detailSection("Serverhendelser", [
 											layoutItem("panel-44", 0, 0, 24, 9),

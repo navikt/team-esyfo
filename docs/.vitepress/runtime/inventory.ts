@@ -1184,14 +1184,18 @@ const browserSurface = (seed: BrowserSeed): BrowserSurface => ({
 });
 
 const browserAssessmentDetails = (
+	repository: Repository,
+	commitSha: string,
+	sourcePath: string,
 	sourcemaps: "configured" | "missing",
 	telemetryPresent: boolean,
 ) =>
 	({
+		assessedAt: "2026-12-02",
 		sourceRevision: {
-			status: "unverified",
-			refHint: "main",
-			issue: BROWSER_CONTRACT_ISSUE,
+			status: "verified",
+			commitSha,
+			evidence: `https://github.com/${repository}/blob/${commitSha}/${sourcePath}`,
 		},
 		deployedRevision: {
 			status: "unverified",
@@ -1215,33 +1219,85 @@ const browserAssessmentDetails = (
 		},
 	}) as const;
 
-const configuredFaro = (
+const configuredNaisApm = (
+	repository: Repository,
+	commitSha: string,
+	sourcePath: string,
 	versionRange: string,
-	browserTracing: "configured" | "missing",
-	releaseIdentity:
-		| "release-id"
-		| "environment-only"
-		| "requires-runtime-verification",
-): BrowserTelemetryAssessment => ({
-	...browserAssessmentDetails("configured", true),
-	state: "configured",
-	sdk: "raw-faro",
-	versionRange,
-	browserTracing,
-	releaseIdentity,
-	assessedAt: "2026-08-28",
-});
+	browserTracing: "configured" | "disabled",
+): Extract<BrowserTelemetryAssessment, { state: "configured" }> => {
+	const assessment = browserAssessmentDetails(
+		repository,
+		commitSha,
+		sourcePath,
+		"configured",
+		true,
+	);
+	return {
+		...assessment,
+		state: "configured",
+		sdk: "nais-apm",
+		versionRange,
+		browserTracing,
+		endToEndTracing: browserTracing === "disabled" ? "disabled" : "unverified",
+		releaseIdentity: "requires-runtime-verification",
+		errorBoundary: "configured",
+		privacy: {
+			...assessment.privacy,
+			consoleCapture: "errors-as-exceptions",
+			routeNormalization: "configured",
+			rawUrlSanitization: "configured",
+		},
+	};
+};
 
 const missingBrowserTelemetry = (
+	repository: Repository,
+	commitSha: string,
+	sourcePath: string,
 	sourcemaps: "configured" | "missing",
 ): BrowserTelemetryAssessment => ({
-	...browserAssessmentDetails(sourcemaps, false),
+	...browserAssessmentDetails(
+		repository,
+		commitSha,
+		sourcePath,
+		sourcemaps,
+		false,
+	),
 	state: "missing",
 	sdk: "none",
 	browserTracing: "missing",
 	releaseIdentity: "missing",
-	assessedAt: "2026-08-28",
 });
+
+const definedPages = (
+	...pageIds: string[]
+): BrowserSurface["pageIdentity"] => ({
+	status: "defined",
+	pageIds,
+	verificationIssue: BROWSER_CONTRACT_ISSUE,
+});
+
+const lumiBrowserApm = configuredNaisApm(
+	"navikt/lumi",
+	"26e04057cc18b191972cc7965f33f2933328e74b",
+	"apps/lumi-dashboard/app/observability/browser.ts",
+	"0.7.3",
+	"disabled",
+);
+const lumiBrowserTelemetry: BrowserTelemetryAssessment = {
+	...lumiBrowserApm,
+	sampling: "explicit",
+	samplingRate: 1,
+	releaseIdentity: "release-id",
+	privacy: {
+		...lumiBrowserApm.privacy,
+		consoleCapture: "disabled",
+		userContext: "disabled",
+		sessionReplay: "disabled",
+		screenshotOnError: "disabled",
+	},
+};
 
 export const browserSurfaces: BrowserSurface[] = [
 	browserSurface({
@@ -1254,10 +1310,17 @@ export const browserSurfaces: BrowserSurface[] = [
 		lifecycle: active,
 		context: context(["aktivitetskrav"], ["journey:activity-requirement"]),
 		coverageProfile: "browser-public",
-		currentImplementation: configuredFaro(
-			"^2.10.0",
+		pageIdentity: definedPages(
+			"/syk/aktivitetskrav",
+			"/syk/aktivitetskrav/{uuid}",
+			"/syk/aktivitetskrav/{unknown}",
+		),
+		currentImplementation: configuredNaisApm(
+			"navikt/aktivitetskrav-frontend",
+			"e23d9482228575781d880d460bbda14f94e0cabf",
+			"src/observability/browser.ts",
+			"0.7.3",
 			"configured",
-			"environment-only",
 		),
 	}),
 	browserSurface({
@@ -1273,7 +1336,12 @@ export const browserSurfaces: BrowserSurface[] = [
 			["journey:mapping-questions", "journey:meeting-needs"],
 		),
 		coverageProfile: "browser-public",
-		currentImplementation: missingBrowserTelemetry("configured"),
+		currentImplementation: missingBrowserTelemetry(
+			"navikt/bro-frontend",
+			"2725fc1125b165c469d84b712bddd446bcb052ca",
+			"package.json",
+			"configured",
+		),
 	}),
 	browserSurface({
 		name: "dialogmote-frontend",
@@ -1285,10 +1353,16 @@ export const browserSurfaces: BrowserSurface[] = [
 		lifecycle: active,
 		context: context(["motebehov"], ["journey:dialog-meeting"]),
 		coverageProfile: "browser-public",
-		currentImplementation: configuredFaro(
-			"^2.10.0",
+		pageIdentity: definedPages(
+			"/syk/dialogmoter",
+			"/syk/dialogmoter/sykmeldt/referat/{brevuuid}",
+		),
+		currentImplementation: configuredNaisApm(
+			"navikt/dialogmote-frontend",
+			"59a105e29b7434083b8f86f7da0bfb241f0ed73a",
+			"src/observability/browser.ts",
+			"0.6.3",
 			"configured",
-			"environment-only",
 		),
 	}),
 	browserSurface({
@@ -1301,10 +1375,16 @@ export const browserSurfaces: BrowserSurface[] = [
 		lifecycle: active,
 		context: context(["dine-sykmeldte"], ["journey:employer-follow-up"]),
 		coverageProfile: "browser-public",
-		currentImplementation: configuredFaro(
-			"^2.7.1",
-			"missing",
-			"requires-runtime-verification",
+		pageIdentity: definedPages(
+			"/arbeidsgiver/sykmeldte/sykmeldt/{sykmeldtId}",
+			"/arbeidsgiver/sykmeldte/{unknown}",
+		),
+		currentImplementation: configuredNaisApm(
+			"navikt/dinesykmeldte",
+			"5585bd9be95fae549269a6af2aab3d911c3efa79",
+			"src/observability/browser.ts",
+			"0.7.3",
+			"disabled",
 		),
 	}),
 	browserSurface({
@@ -1317,11 +1397,20 @@ export const browserSurfaces: BrowserSurface[] = [
 		lifecycle: active,
 		context: context(["meroppfolging"], ["journey:late-follow-up"]),
 		coverageProfile: "browser-public",
-		currentImplementation: configuredFaro(
-			"^2.10.0",
-			"configured",
-			"environment-only",
-		),
+		currentImplementation: {
+			...browserAssessmentDetails(
+				"navikt/meroppfolging-frontend",
+				"37a8b5ad6bbc93f7a178c6c8ea456756fd3312c8",
+				"src/libs/faro/faro.ts",
+				"configured",
+				true,
+			),
+			state: "configured",
+			sdk: "raw-faro",
+			versionRange: "^2.15.0",
+			browserTracing: "configured",
+			releaseIdentity: "environment-only",
+		},
 	}),
 	browserSurface({
 		name: "narmesteleder-frontend",
@@ -1333,7 +1422,12 @@ export const browserSurfaces: BrowserSurface[] = [
 		lifecycle: active,
 		context: context(["narmeste-leder"], ["journey:nearest-leader"]),
 		coverageProfile: "browser-public",
-		currentImplementation: missingBrowserTelemetry("configured"),
+		currentImplementation: missingBrowserTelemetry(
+			"navikt/narmesteleder-frontend",
+			"7681c10d501fb2cec4138edc2a9c26a568a5bc09",
+			"package.json",
+			"configured",
+		),
 	}),
 	browserSurface({
 		name: "syfo-oppfolgingsplan-frontend",
@@ -1345,10 +1439,16 @@ export const browserSurfaces: BrowserSurface[] = [
 		lifecycle: active,
 		context: context(["oppfolgingsplan"], ["journey:follow-up-plan"]),
 		coverageProfile: "browser-public",
-		currentImplementation: configuredFaro(
-			"^2.9.0",
+		pageIdentity: definedPages(
+			"/syk/oppfolgingsplan/sykmeldt",
+			"/syk/oppfolgingsplan/{narmesteLederId}",
+		),
+		currentImplementation: configuredNaisApm(
+			"navikt/syfo-oppfolgingsplan-frontend",
+			"6f5cb482e49b4bab4c97b36d9b001a7e0355acdc",
+			"src/instrumentation/browser.ts",
+			"0.7.3",
 			"configured",
-			"environment-only",
 		),
 	}),
 	browserSurface({
@@ -1364,7 +1464,12 @@ export const browserSurfaces: BrowserSurface[] = [
 		lifecycle: active,
 		context: context(["aktivitetskrav"], ["journey:activity-requirement"]),
 		coverageProfile: "browser-embedded",
-		currentImplementation: missingBrowserTelemetry("missing"),
+		currentImplementation: missingBrowserTelemetry(
+			"navikt/esyfo-microfrontends",
+			"a7df2bcade408808e22fd22acb40f24aec6117e7",
+			"microfrontends/aktivitetskrav/package.json",
+			"missing",
+		),
 	}),
 	browserSurface({
 		name: "dialogmote-microfrontend",
@@ -1379,7 +1484,12 @@ export const browserSurfaces: BrowserSurface[] = [
 		lifecycle: active,
 		context: context(["motebehov"], ["journey:dialog-meeting"]),
 		coverageProfile: "browser-embedded",
-		currentImplementation: missingBrowserTelemetry("missing"),
+		currentImplementation: missingBrowserTelemetry(
+			"navikt/esyfo-microfrontends",
+			"a7df2bcade408808e22fd22acb40f24aec6117e7",
+			"microfrontends/dialogmote/package.json",
+			"missing",
+		),
 	}),
 	browserSurface({
 		name: "meroppfolging-microfrontend",
@@ -1397,7 +1507,12 @@ export const browserSurfaces: BrowserSurface[] = [
 			["journey:late-follow-up", "journey:mapping-questions"],
 		),
 		coverageProfile: "browser-embedded",
-		currentImplementation: missingBrowserTelemetry("missing"),
+		currentImplementation: missingBrowserTelemetry(
+			"navikt/esyfo-microfrontends",
+			"a7df2bcade408808e22fd22acb40f24aec6117e7",
+			"microfrontends/meroppfolging/package.json",
+			"missing",
+		),
 	}),
 	browserSurface({
 		name: "lumi-dashboard",
@@ -1413,7 +1528,12 @@ export const browserSurfaces: BrowserSurface[] = [
 		lifecycle: active,
 		context: context(["fellestjenester"], ["journey:operational-insight"]),
 		coverageProfile: "browser-internal-sensitive",
-		currentImplementation: missingBrowserTelemetry("missing"),
+		pageIdentity: definedPages(
+			"/",
+			"/surveyverksted/{projectId}",
+			"/{unknown}",
+		),
+		currentImplementation: lumiBrowserTelemetry,
 	}),
 ];
 
