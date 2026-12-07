@@ -55,4 +55,8 @@ Se [Ordbok](/ordbok) for forklaring av begreper brukt på denne siden.
 Dataflyt, Kafka-topics og systemer → [teknisk side](./teknisk)
 :::
 
+::: info ⚖️ Flyt og personopplysninger
+Enkel oversikt over flyten for planer fra nav.no og LPS, og hvilke personopplysninger Nav behandler → [flyt og personopplysninger](./personopplysninger)
+:::
+
 Planen arkiveres som en [journalpost](/ordbok#journalpost) ved deling med Nav.
