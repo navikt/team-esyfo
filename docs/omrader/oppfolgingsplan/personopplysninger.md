@@ -25,12 +25,12 @@ som arbeidsgiver eller arbeidstaker laster ned. Dette er ikke med her.
 ```mermaid
 flowchart TB
     accTitle: Oppfølgingsplan laget på nav.no
-    accDescr: Nærmeste leder skriver planen, Nav legger til opplysninger fra registre, og lederen ferdigstiller. Arbeidstakeren får varsel og virksomheten kan alltid hente planen i Altinn. Etterpå kan lederen velge å dele med Nav og med fastlegen.
+    accDescr: Nærmeste leder skriver planen, Nav legger til opplysninger fra registre, og lederen ferdigstiller. Arbeidstakeren får varsel. Virksomheten får alltid en melding i Altinn med navn og fødselsdato, og henter PDF-en fra Nav. Etterpå kan lederen velge å dele med Nav og med fastlegen.
 
     S1["<b>1</b> Nærmeste leder<br/>skriver planen på nav.no.<br/>Nav lagrer den"]
     S2["<b>2</b> Nav legger til<br/>navn og stilling<br/>fra registre"]
     S3["<b>3</b> Leder ferdigstiller.<br/>Arbeidstakeren får<br/>varsel og leser planen"]
-    S4["<b>4</b> Alltid, utenfor Nav:<br/>virksomheten kan<br/>hente PDF i Altinn"]
+    S4["<b>4</b> Alltid, utenfor Nav:<br/>melding i Altinn med<br/>navn og fødselsdato.<br/>Virksomheten henter<br/>PDF-en fra Nav"]
     E["Etterpå kan leder velge,<br/>hvert valg for seg"]
     Q5{"Dele med<br/>Nav?"}
     Q6{"Dele med<br/>fastlegen?"}
