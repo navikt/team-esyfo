@@ -138,6 +138,10 @@ export const areas = [
 		path: "/omrader/oppfolgingsplan/",
 		subpages: [
 			{ text: "Dataanalyse", link: "/omrader/oppfolgingsplan/dataanalyse" },
+			{
+				text: "Flyt og personopplysninger",
+				link: "/omrader/oppfolgingsplan/personopplysninger",
+			},
 			{ text: "Teknisk", link: "/omrader/oppfolgingsplan/teknisk" },
 			{ text: "Dataretting", link: "/omrader/oppfolgingsplan/dataretting" },
 		],

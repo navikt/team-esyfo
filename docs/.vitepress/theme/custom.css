@@ -27,6 +27,13 @@
 	transition: opacity 0.15s;
 }
 
+/* Mermaid måler etikettene med line-height 1.5; .vp-doc p sin 28px klipper ellers tekst med flere linjer. */
+.vp-doc .mermaid foreignObject p,
+.mermaid-overlay__content foreignObject p {
+	line-height: 1.5;
+	margin: 0;
+}
+
 .dark .vp-doc .mermaid .messageText,
 .dark .vp-doc .mermaid .noteText,
 .dark .vp-doc .mermaid .labelText,
