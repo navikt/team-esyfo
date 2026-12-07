@@ -1,5 +1,5 @@
 [tools]
-java = "temurin-25"
+java = "25"
 pnpm = "11.3.0"
 node = "24"
 
