@@ -15,8 +15,8 @@ importers:
         specifier: ^7.1.2
         version: 7.1.2
       '@types/node':
-        specifier: ^24.19.4
-        version: 24.19.4
+        specifier: ^24.19.5
+        version: 24.19.5
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
@@ -40,13 +40,13 @@ importers:
         version: 5.9.3
       vite:
         specifier: ^8.4.2
-        version: 8.4.2(@types/node@24.19.4)
+        version: 8.4.2(@types/node@24.19.5)
       vitepress:
         specifier: ^1.6.4
-        version: 1.6.4(@algolia/client-search@5.51.0)(@types/node@24.19.4)(lightningcss@1.33.0)(postcss@8.5.34)(typescript@5.9.3)
+        version: 1.6.4(@algolia/client-search@5.51.0)(@types/node@24.19.5)(lightningcss@1.33.0)(postcss@8.5.34)(typescript@5.9.3)
       vitepress-plugin-mermaid:
         specifier: ^2.0.17
-        version: 2.0.17(mermaid@11.17.2)(vitepress@1.6.4(@algolia/client-search@5.51.0)(@types/node@24.19.4)(lightningcss@1.33.0)(postcss@8.5.34)(typescript@5.9.3))
+        version: 2.0.17(mermaid@11.17.2)(vitepress@1.6.4(@algolia/client-search@5.51.0)(@types/node@24.19.5)(lightningcss@1.33.0)(postcss@8.5.34)(typescript@5.9.3))
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@5.9.3)
@@ -792,8 +792,8 @@ packages:
   '@types/mdurl@2.0.0':
     resolution: {integrity: sha512-RGdgjQUZba5p6QEFAVx2OGb8rQDL/cPRG7GiedRzMcJ1tYnUANBncjbSB1NRGwbvjcPeikRABz2nshyPk1bhWg==}
 
-  '@types/node@24.19.4':
-    resolution: {integrity: sha512-s04odlR3ksJrLu7QLi+pddkWLD0RmSbcP9KuWn2/ozQKAp/YgwBC/6x9kJj8yAzZnGPfxePm7zm7nysVPCRagw==}
+  '@types/node@24.19.5':
+    resolution: {integrity: sha512-ec/rFZqAUZi/EC7ULlCz+5PA1LhVyJRuKosNWxIwxqmTBl2s3HrNfHePxJboPKzzjPl4POoSp1b0bSyrjz2sRQ==}
 
   '@types/trusted-types@2.0.7':
     resolution: {integrity: sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw==}
@@ -2295,7 +2295,7 @@ snapshots:
 
   '@types/mdurl@2.0.0': {}
 
-  '@types/node@24.19.4':
+  '@types/node@24.19.5':
     dependencies:
       undici-types: 7.24.6
 
@@ -2313,9 +2313,9 @@ snapshots:
       d3-selection: 3.0.0
       d3-transition: 3.0.1(d3-selection@3.0.0)
 
-  '@vitejs/plugin-vue@5.2.4(vite@5.4.21(@types/node@24.19.4)(lightningcss@1.33.0))(vue@3.5.47(typescript@5.9.3))':
+  '@vitejs/plugin-vue@5.2.4(vite@5.4.21(@types/node@24.19.5)(lightningcss@1.33.0))(vue@3.5.47(typescript@5.9.3))':
     dependencies:
-      vite: 5.4.21(@types/node@24.19.4)(lightningcss@1.33.0)
+      vite: 5.4.21(@types/node@24.19.5)(lightningcss@1.33.0)
       vue: 3.5.47(typescript@5.9.3)
 
   '@volar/language-core@2.4.33':
@@ -3159,17 +3159,17 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.3
 
-  vite@5.4.21(@types/node@24.19.4)(lightningcss@1.33.0):
+  vite@5.4.21(@types/node@24.19.5)(lightningcss@1.33.0):
     dependencies:
       esbuild: 0.21.5
       postcss: 8.5.34
       rollup: 4.60.2
     optionalDependencies:
-      '@types/node': 24.19.4
+      '@types/node': 24.19.5
       fsevents: 2.3.3
       lightningcss: 1.33.0
 
-  vite@8.4.2(@types/node@24.19.4):
+  vite@8.4.2(@types/node@24.19.5):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -3177,18 +3177,18 @@ snapshots:
       rolldown: 1.4.0
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 24.19.4
+      '@types/node': 24.19.5
       fsevents: 2.3.3
       napi-windows-process-start-time: 0.1.0
 
-  vitepress-plugin-mermaid@2.0.17(mermaid@11.17.2)(vitepress@1.6.4(@algolia/client-search@5.51.0)(@types/node@24.19.4)(lightningcss@1.33.0)(postcss@8.5.34)(typescript@5.9.3)):
+  vitepress-plugin-mermaid@2.0.17(mermaid@11.17.2)(vitepress@1.6.4(@algolia/client-search@5.51.0)(@types/node@24.19.5)(lightningcss@1.33.0)(postcss@8.5.34)(typescript@5.9.3)):
     dependencies:
       mermaid: 11.17.2
-      vitepress: 1.6.4(@algolia/client-search@5.51.0)(@types/node@24.19.4)(lightningcss@1.33.0)(postcss@8.5.34)(typescript@5.9.3)
+      vitepress: 1.6.4(@algolia/client-search@5.51.0)(@types/node@24.19.5)(lightningcss@1.33.0)(postcss@8.5.34)(typescript@5.9.3)
     optionalDependencies:
       '@mermaid-js/mermaid-mindmap': 9.3.0
 
-  vitepress@1.6.4(@algolia/client-search@5.51.0)(@types/node@24.19.4)(lightningcss@1.33.0)(postcss@8.5.34)(typescript@5.9.3):
+  vitepress@1.6.4(@algolia/client-search@5.51.0)(@types/node@24.19.5)(lightningcss@1.33.0)(postcss@8.5.34)(typescript@5.9.3):
     dependencies:
       '@docsearch/css': 3.8.2
       '@docsearch/js': 3.8.2(@algolia/client-search@5.51.0)
@@ -3197,7 +3197,7 @@ snapshots:
       '@shikijs/transformers': 2.5.0
       '@shikijs/types': 2.5.0
       '@types/markdown-it': 14.1.2
-      '@vitejs/plugin-vue': 5.2.4(vite@5.4.21(@types/node@24.19.4)(lightningcss@1.33.0))(vue@3.5.47(typescript@5.9.3))
+      '@vitejs/plugin-vue': 5.2.4(vite@5.4.21(@types/node@24.19.5)(lightningcss@1.33.0))(vue@3.5.47(typescript@5.9.3))
       '@vue/devtools-api': 7.7.9
       '@vue/shared': 3.5.33
       '@vueuse/core': 12.8.2(typescript@5.9.3)
@@ -3206,7 +3206,7 @@ snapshots:
       mark.js: 8.11.1
       minisearch: 7.2.0
       shiki: 2.5.0
-      vite: 5.4.21(@types/node@24.19.4)(lightningcss@1.33.0)
+      vite: 5.4.21(@types/node@24.19.5)(lightningcss@1.33.0)
       vue: 3.5.47(typescript@5.9.3)
     optionalDependencies:
       postcss: 8.5.34
