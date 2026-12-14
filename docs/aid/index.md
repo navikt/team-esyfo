@@ -67,11 +67,12 @@ Kort om hvordan vi jobber i AID:
 
 ## Veien videre
 
-Det kommer flere tiltakspakker etter denne — blant annet en tiltakspakke 2 for oppfølgingsplan, og senere pakker for andre deler av forløpet (for eksempel dialogmøte 1).
+Tiltakspakke 1 ble avsluttet 25. november 2026. Tiltakspakke 2 handler om å forberede dialogmøte 1, og arver gruppetildelingen fra tiltakspakke 1. Bruken i produksjon står på [Tiltakspakke 2: om tallene](./tiltakspakke-2-dashboard). Effekten skal måles i en egen datafortelling i isyfo-analyse.
 
 ## Undersider
 
 - [Funksjonelle endringer](./endringer) — hva vi bygger i Tiltakspakke 1, og status.
 - [Dulte-tiltak (nudgelab)](./dulte-tiltak) — adferdsgrepene som ligger til grunn.
 - [Måling](./maaling) — eksperimentelt design og effektmål.
-- [AID-dashboard: oppfølgingsplaner og påminnelser](./dashboard) — produksjonsdata om ferdigstilte planer, valg av evalueringspåminnelse og påminnelse før fireukersfristen i Dine sykmeldte.
+- [AID-dashboard: oppfølgingsplaner og påminnelser](./dashboard) — produksjonsdata om ferdigstilte planer, valg av evalueringspåminnelse og påminnelse før fireukersfristen i Dine sykmeldte. Gjelder tiltakspakke 1, som er avsluttet.
+- [Tiltakspakke 2: om tallene](./tiltakspakke-2-dashboard) — bruk av stegoversikten, dialogmøteinnholdet og «Meld behov» i produksjon.

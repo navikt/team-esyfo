@@ -87,6 +87,10 @@ export default withMermaid(
 						{ text: "Dulte-tiltak (nudgelab)", link: "/aid/dulte-tiltak" },
 						{ text: "Måling", link: "/aid/maaling" },
 						{ text: "Dashboard: om tallene", link: "/aid/dashboard" },
+						{
+							text: "Tiltakspakke 2: om tallene",
+							link: "/aid/tiltakspakke-2-dashboard",
+						},
 						{ text: "Resultatmåling: datakrav", link: "/aid/resultatmaaling" },
 						{ text: "Datakilder og gjenbruk", link: "/aid/datakilder" },
 					],
