@@ -1,0 +1,2181 @@
+{
+  "apiVersion": "dashboard.grafana.app/v2",
+  "kind": "Dashboard",
+  "metadata": {
+    "name": "aid-tiltakspakke-2",
+    "annotations": {
+      "grafana.app/folder": "K-1b-N_4k"
+    }
+  },
+  "spec": {
+    "title": "AID · Bruk av tiltakspakke 2",
+    "description": "Produksjon: om tiltakene for dialogmøte 1 når fram, og hvilket innhold som brukes. Registrerte hendelser, ikke effekt.",
+    "editable": true,
+    "annotations": [],
+    "cursorSync": "Off",
+    "elements": {
+      "panel-1": {
+        "kind": "Panel",
+        "spec": {
+          "id": 1,
+          "title": "Visninger av tiltakene",
+          "description": "Teller registrerte hendelser, ikke unike personer, virksomheter eller sykefravær. Ingen registreringer betyr ikke dokumentert null bruk, og tallene viser ikke effekt. Dialogmøtesidene og «Meld behov»: én visning per sidevisning der tiltaksgruppen ble bekreftet. Stegoversikten vises bare for ledere med minst én virksomhet i tiltaksgruppen. Stegoversikten teller én gang per sidevisning når kortet kommer inn i skjermbildet. Visning betyr ikke at innholdet er lest. Flatene er ikke trinn i en trakt.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "PEA2100DC89AE9FE2"
+                      },
+                      "spec": {
+                        "expr": "sum by (flate) (count_over_time({service_name=\"dialogmote-frontend\", kind=\"event\"}\n| logfmt app_namespace, app_environment, event_name, event_domain, event_data_schema_version, event_data_tiltakspakke, event_data_hendelse, event_data_flate, event_data_gruppe, event_data_variant\n| __error__=\"\"\n| app_namespace=\"team-esyfo\"\n| app_environment=\"prod-gcp\"\n| event_name=\"aid_dialogmote\"\n| event_domain=\"aid\"\n| event_data_schema_version=\"1\"\n| event_data_tiltakspakke=\"DIALOGMOTE_TILTAKSPAKKE_2\"\n| event_data_hendelse=~\"vist|sendt\"\n| event_data_flate=~\"oversikt_arbeidsgiver|oversikt_sykmeldt|meld_behov_arbeidsgiver\"\n| event_data_gruppe=~\"tiltak|kontroll|utenfor_scope|ukjent\"\n| event_data_variant=~\"tiltak|standard\"\n| label_format hendelse=event_data_hendelse, flate=event_data_flate, gruppe=event_data_gruppe\n| keep hendelse, flate, gruppe\n| hendelse=\"vist\" | gruppe=\"tiltak\"\n[$__auto]))\nor\nsum by (flate) (count_over_time({service_name=\"dinesykmeldte\", kind=\"event\"}\n| logfmt app_namespace, app_environment, event_name, event_domain, event_data_schema_version, event_data_tiltakspakke, event_data_flate, event_data_gruppe, event_data_hendelse, event_data_fane, event_data_lenke\n| __error__=\"\"\n| app_namespace=\"team-esyfo\"\n| app_environment=\"prod-gcp\"\n| event_name=\"aid_stegoversikt\"\n| event_domain=\"aid\"\n| event_data_schema_version=\"1\"\n| event_data_tiltakspakke=\"2\"\n| event_data_flate=\"stegoversikt\"\n| event_data_gruppe=~\"tiltak|kontroll|utenfor_scope|blandet|ukjent\"\n| event_data_hendelse=~\"vist|skjul|vis|fane_valgt|lenke_klikket\"\n| label_format hendelse=event_data_hendelse, flate=event_data_flate, fane=event_data_fane, lenke=event_data_lenke\n| keep hendelse, flate, fane, lenke\n| hendelse=\"vist\"\n[$__auto]))",
+                        "editorMode": "code",
+                        "queryType": "instant",
+                        "legendFormat": "{{flate}}"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "rowsToFields",
+                  "spec": {
+                    "options": {
+                      "mappings": [
+                        {
+                          "fieldName": "flate",
+                          "handlerKey": "field.name"
+                        },
+                        {
+                          "fieldName": "Value #A",
+                          "handlerKey": "field.value"
+                        },
+                        {
+                          "fieldName": "Time",
+                          "handlerKey": "__ignore"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "13.1.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "Ingen registreringer",
+                  "unit": "locale",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "min": 0,
+                  "fieldMinMax": false,
+                  "displayName": "${__field.name}"
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^stegoversikt(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Stegoversikten i Dine sykmeldte"
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "purple"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^oversikt_arbeidsgiver(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Dialogmøtesiden · arbeidsgiver"
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "blue"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^oversikt_sykmeldt(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Dialogmøtesiden · sykmeldt"
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "green"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^meld_behov_arbeidsgiver(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "«Meld behov» · arbeidsgiver"
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "yellow"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "displayMode": "basic",
+                "orientation": "horizontal",
+                "valueMode": "text",
+                "namePlacement": "left",
+                "showUnfilled": false,
+                "sizing": "manual",
+                "minVizHeight": 28,
+                "maxVizHeight": 48,
+                "minVizWidth": 8,
+                "text": {
+                  "titleSize": 14,
+                  "valueSize": 20
+                },
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-2": {
+        "kind": "Panel",
+        "spec": {
+          "id": 2,
+          "title": "Visninger av tiltakene · rullerende døgn",
+          "description": "Teller registrerte hendelser, ikke unike personer, virksomheter eller sykefravær. Ingen registreringer betyr ikke dokumentert null bruk, og tallene viser ikke effekt. Punktene viser overlappende 24-timersvinduer, ikke kalenderdager. Ikke summer punktene.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "PEA2100DC89AE9FE2"
+                      },
+                      "spec": {
+                        "expr": "sum by (flate) (count_over_time({service_name=\"dialogmote-frontend\", kind=\"event\"}\n| logfmt app_namespace, app_environment, event_name, event_domain, event_data_schema_version, event_data_tiltakspakke, event_data_hendelse, event_data_flate, event_data_gruppe, event_data_variant\n| __error__=\"\"\n| app_namespace=\"team-esyfo\"\n| app_environment=\"prod-gcp\"\n| event_name=\"aid_dialogmote\"\n| event_domain=\"aid\"\n| event_data_schema_version=\"1\"\n| event_data_tiltakspakke=\"DIALOGMOTE_TILTAKSPAKKE_2\"\n| event_data_hendelse=~\"vist|sendt\"\n| event_data_flate=~\"oversikt_arbeidsgiver|oversikt_sykmeldt|meld_behov_arbeidsgiver\"\n| event_data_gruppe=~\"tiltak|kontroll|utenfor_scope|ukjent\"\n| event_data_variant=~\"tiltak|standard\"\n| label_format hendelse=event_data_hendelse, flate=event_data_flate, gruppe=event_data_gruppe\n| keep hendelse, flate, gruppe\n| hendelse=\"vist\" | gruppe=\"tiltak\"\n[1d]))\nor\nsum by (flate) (count_over_time({service_name=\"dinesykmeldte\", kind=\"event\"}\n| logfmt app_namespace, app_environment, event_name, event_domain, event_data_schema_version, event_data_tiltakspakke, event_data_flate, event_data_gruppe, event_data_hendelse, event_data_fane, event_data_lenke\n| __error__=\"\"\n| app_namespace=\"team-esyfo\"\n| app_environment=\"prod-gcp\"\n| event_name=\"aid_stegoversikt\"\n| event_domain=\"aid\"\n| event_data_schema_version=\"1\"\n| event_data_tiltakspakke=\"2\"\n| event_data_flate=\"stegoversikt\"\n| event_data_gruppe=~\"tiltak|kontroll|utenfor_scope|blandet|ukjent\"\n| event_data_hendelse=~\"vist|skjul|vis|fane_valgt|lenke_klikket\"\n| label_format hendelse=event_data_hendelse, flate=event_data_flate, fane=event_data_fane, lenke=event_data_lenke\n| keep hendelse, flate, fane, lenke\n| hendelse=\"vist\"\n[1d]))",
+                        "editorMode": "code",
+                        "queryType": "range",
+                        "legendFormat": "{{flate}}"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.1.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "Ingen registreringer",
+                  "unit": "short",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineWidth": 2,
+                    "fillOpacity": 8,
+                    "showPoints": "never",
+                    "spanNulls": false,
+                    "axisLabel": "Visninger per rullerende døgn"
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^stegoversikt(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Stegoversikten i Dine sykmeldte"
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "purple"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^oversikt_arbeidsgiver(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Dialogmøtesiden · arbeidsgiver"
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "blue"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^oversikt_sykmeldt(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Dialogmøtesiden · sykmeldt"
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "green"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^meld_behov_arbeidsgiver(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "«Meld behov» · arbeidsgiver"
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "yellow"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-3": {
+        "kind": "Panel",
+        "spec": {
+          "id": 3,
+          "title": "«Meld behov» vist",
+          "description": "Teller registrerte hendelser, ikke unike personer, virksomheter eller sykefravær. Ingen registreringer betyr ikke dokumentert null bruk, og tallene viser ikke effekt. Arbeidsgivers skjema for å melde behov for dialogmøte. Begge grupper får skjemaet. Tiltaksgruppen får i tillegg en introduksjon og andre ledetekster. Samme leder kan åpne skjemaet flere ganger.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "PEA2100DC89AE9FE2"
+                      },
+                      "spec": {
+                        "expr": "sum by (gruppe) (count_over_time({service_name=\"dialogmote-frontend\", kind=\"event\"}\n| logfmt app_namespace, app_environment, event_name, event_domain, event_data_schema_version, event_data_tiltakspakke, event_data_hendelse, event_data_flate, event_data_gruppe, event_data_variant\n| __error__=\"\"\n| app_namespace=\"team-esyfo\"\n| app_environment=\"prod-gcp\"\n| event_name=\"aid_dialogmote\"\n| event_domain=\"aid\"\n| event_data_schema_version=\"1\"\n| event_data_tiltakspakke=\"DIALOGMOTE_TILTAKSPAKKE_2\"\n| event_data_hendelse=~\"vist|sendt\"\n| event_data_flate=~\"oversikt_arbeidsgiver|oversikt_sykmeldt|meld_behov_arbeidsgiver\"\n| event_data_gruppe=~\"tiltak|kontroll|utenfor_scope|ukjent\"\n| event_data_variant=~\"tiltak|standard\"\n| label_format hendelse=event_data_hendelse, flate=event_data_flate, gruppe=event_data_gruppe\n| keep hendelse, flate, gruppe\n| flate=\"meld_behov_arbeidsgiver\" | hendelse=\"vist\" | gruppe=~\"tiltak|kontroll\"\n[$__auto]))",
+                        "editorMode": "code",
+                        "queryType": "instant",
+                        "legendFormat": "{{gruppe}}"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "rowsToFields",
+                  "spec": {
+                    "options": {
+                      "mappings": [
+                        {
+                          "fieldName": "gruppe",
+                          "handlerKey": "field.name"
+                        },
+                        {
+                          "fieldName": "Value #A",
+                          "handlerKey": "field.value"
+                        },
+                        {
+                          "fieldName": "Time",
+                          "handlerKey": "__ignore"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "13.1.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "Ingen registreringer",
+                  "unit": "locale",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "min": 0,
+                  "fieldMinMax": false,
+                  "displayName": "${__field.name}"
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^tiltak(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Tiltaksgruppen"
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "blue"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^kontroll(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Kontrollgruppen"
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "orange"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "displayMode": "basic",
+                "orientation": "horizontal",
+                "valueMode": "text",
+                "namePlacement": "left",
+                "showUnfilled": false,
+                "sizing": "manual",
+                "minVizHeight": 28,
+                "maxVizHeight": 48,
+                "minVizWidth": 8,
+                "text": {
+                  "titleSize": 14,
+                  "valueSize": 20
+                },
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-4": {
+        "kind": "Panel",
+        "spec": {
+          "id": 4,
+          "title": "Møtebehov sendt",
+          "description": "Teller registrerte hendelser, ikke unike personer, virksomheter eller sykefravær. Ingen registreringer betyr ikke dokumentert null bruk, og tallene viser ikke effekt. Telles når skjemaet er sendt og lagret. Ikke del sendt på vist: én leder kan vise skjemaet mange ganger, og gruppene kan ha ulikt antall sykefravær. Effekten på møtebehov måles i datafortellingen for tiltakspakke 2, ikke her.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "PEA2100DC89AE9FE2"
+                      },
+                      "spec": {
+                        "expr": "sum by (gruppe) (count_over_time({service_name=\"dialogmote-frontend\", kind=\"event\"}\n| logfmt app_namespace, app_environment, event_name, event_domain, event_data_schema_version, event_data_tiltakspakke, event_data_hendelse, event_data_flate, event_data_gruppe, event_data_variant\n| __error__=\"\"\n| app_namespace=\"team-esyfo\"\n| app_environment=\"prod-gcp\"\n| event_name=\"aid_dialogmote\"\n| event_domain=\"aid\"\n| event_data_schema_version=\"1\"\n| event_data_tiltakspakke=\"DIALOGMOTE_TILTAKSPAKKE_2\"\n| event_data_hendelse=~\"vist|sendt\"\n| event_data_flate=~\"oversikt_arbeidsgiver|oversikt_sykmeldt|meld_behov_arbeidsgiver\"\n| event_data_gruppe=~\"tiltak|kontroll|utenfor_scope|ukjent\"\n| event_data_variant=~\"tiltak|standard\"\n| label_format hendelse=event_data_hendelse, flate=event_data_flate, gruppe=event_data_gruppe\n| keep hendelse, flate, gruppe\n| flate=\"meld_behov_arbeidsgiver\" | hendelse=\"sendt\" | gruppe=~\"tiltak|kontroll\"\n[$__auto]))",
+                        "editorMode": "code",
+                        "queryType": "instant",
+                        "legendFormat": "{{gruppe}}"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "rowsToFields",
+                  "spec": {
+                    "options": {
+                      "mappings": [
+                        {
+                          "fieldName": "gruppe",
+                          "handlerKey": "field.name"
+                        },
+                        {
+                          "fieldName": "Value #A",
+                          "handlerKey": "field.value"
+                        },
+                        {
+                          "fieldName": "Time",
+                          "handlerKey": "__ignore"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "13.1.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "Ingen registreringer",
+                  "unit": "locale",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "min": 0,
+                  "fieldMinMax": false,
+                  "displayName": "${__field.name}"
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^tiltak(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Tiltaksgruppen"
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "blue"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^kontroll(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Kontrollgruppen"
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "orange"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "displayMode": "basic",
+                "orientation": "horizontal",
+                "valueMode": "text",
+                "namePlacement": "left",
+                "showUnfilled": false,
+                "sizing": "manual",
+                "minVizHeight": 28,
+                "maxVizHeight": 48,
+                "minVizWidth": 8,
+                "text": {
+                  "titleSize": 14,
+                  "valueSize": 20
+                },
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-5": {
+        "kind": "Panel",
+        "spec": {
+          "id": 5,
+          "title": "Møtebehov sendt · rullerende døgn",
+          "description": "Teller registrerte hendelser, ikke unike personer, virksomheter eller sykefravær. Ingen registreringer betyr ikke dokumentert null bruk, og tallene viser ikke effekt. Punktene viser overlappende 24-timersvinduer, ikke kalenderdager. Ikke summer punktene. Forskjeller mellom gruppene dokumenterer ikke effekt.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "PEA2100DC89AE9FE2"
+                      },
+                      "spec": {
+                        "expr": "sum by (gruppe) (count_over_time({service_name=\"dialogmote-frontend\", kind=\"event\"}\n| logfmt app_namespace, app_environment, event_name, event_domain, event_data_schema_version, event_data_tiltakspakke, event_data_hendelse, event_data_flate, event_data_gruppe, event_data_variant\n| __error__=\"\"\n| app_namespace=\"team-esyfo\"\n| app_environment=\"prod-gcp\"\n| event_name=\"aid_dialogmote\"\n| event_domain=\"aid\"\n| event_data_schema_version=\"1\"\n| event_data_tiltakspakke=\"DIALOGMOTE_TILTAKSPAKKE_2\"\n| event_data_hendelse=~\"vist|sendt\"\n| event_data_flate=~\"oversikt_arbeidsgiver|oversikt_sykmeldt|meld_behov_arbeidsgiver\"\n| event_data_gruppe=~\"tiltak|kontroll|utenfor_scope|ukjent\"\n| event_data_variant=~\"tiltak|standard\"\n| label_format hendelse=event_data_hendelse, flate=event_data_flate, gruppe=event_data_gruppe\n| keep hendelse, flate, gruppe\n| flate=\"meld_behov_arbeidsgiver\" | hendelse=\"sendt\" | gruppe=~\"tiltak|kontroll\"\n[1d]))",
+                        "editorMode": "code",
+                        "queryType": "range",
+                        "legendFormat": "{{gruppe}}"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.1.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "Ingen registreringer",
+                  "unit": "short",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineWidth": 2,
+                    "fillOpacity": 8,
+                    "showPoints": "never",
+                    "spanNulls": false,
+                    "axisLabel": "Sendt per rullerende døgn"
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^tiltak(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Tiltaksgruppen"
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "blue"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^kontroll(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Kontrollgruppen"
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "orange"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-6": {
+        "kind": "Panel",
+        "spec": {
+          "id": 6,
+          "title": "Faner valgt",
+          "description": "Teller registrerte hendelser, ikke unike personer, virksomheter eller sykefravær. Ingen registreringer betyr ikke dokumentert null bruk, og tallene viser ikke effekt. Stegoversikten vises bare for ledere med minst én virksomhet i tiltaksgruppen. Brukeren bytter fane. Fanen «Hold kontakten» er valgt fra start, og den teller bare når brukeren går tilbake til den.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "PEA2100DC89AE9FE2"
+                      },
+                      "spec": {
+                        "expr": "sum by (fane) (count_over_time({service_name=\"dinesykmeldte\", kind=\"event\"}\n| logfmt app_namespace, app_environment, event_name, event_domain, event_data_schema_version, event_data_tiltakspakke, event_data_flate, event_data_gruppe, event_data_hendelse, event_data_fane, event_data_lenke\n| __error__=\"\"\n| app_namespace=\"team-esyfo\"\n| app_environment=\"prod-gcp\"\n| event_name=\"aid_stegoversikt\"\n| event_domain=\"aid\"\n| event_data_schema_version=\"1\"\n| event_data_tiltakspakke=\"2\"\n| event_data_flate=\"stegoversikt\"\n| event_data_gruppe=~\"tiltak|kontroll|utenfor_scope|blandet|ukjent\"\n| event_data_hendelse=~\"vist|skjul|vis|fane_valgt|lenke_klikket\"\n| label_format hendelse=event_data_hendelse, flate=event_data_flate, fane=event_data_fane, lenke=event_data_lenke\n| keep hendelse, flate, fane, lenke\n| hendelse=\"fane_valgt\" | fane=~\"hold_kontakten|oppfolgingsplan|dialogmote_1\"\n[$__auto]))",
+                        "editorMode": "code",
+                        "queryType": "instant",
+                        "legendFormat": "{{fane}}"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "rowsToFields",
+                  "spec": {
+                    "options": {
+                      "mappings": [
+                        {
+                          "fieldName": "fane",
+                          "handlerKey": "field.name"
+                        },
+                        {
+                          "fieldName": "Value #A",
+                          "handlerKey": "field.value"
+                        },
+                        {
+                          "fieldName": "Time",
+                          "handlerKey": "__ignore"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "13.1.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "Ingen registreringer",
+                  "unit": "locale",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "min": 0,
+                  "fieldMinMax": false,
+                  "displayName": "${__field.name}"
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^hold_kontakten(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Hold kontakten"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^oppfolgingsplan(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Oppfølgingsplan"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^dialogmote_1(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Dialogmøte 1"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "displayMode": "basic",
+                "orientation": "horizontal",
+                "valueMode": "text",
+                "namePlacement": "left",
+                "showUnfilled": false,
+                "sizing": "manual",
+                "minVizHeight": 28,
+                "maxVizHeight": 48,
+                "minVizWidth": 8,
+                "text": {
+                  "titleSize": 14,
+                  "valueSize": 20
+                },
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-7": {
+        "kind": "Panel",
+        "spec": {
+          "id": 7,
+          "title": "Lenker klikket",
+          "description": "Teller registrerte hendelser, ikke unike personer, virksomheter eller sykefravær. Ingen registreringer betyr ikke dokumentert null bruk, og tallene viser ikke effekt. Stegoversikten vises bare for ledere med minst én virksomhet i tiltaksgruppen. Klikk på lenker i stegoversikten. Klikk betyr ikke at siden bak lenken ble lest.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "PEA2100DC89AE9FE2"
+                      },
+                      "spec": {
+                        "expr": "sum by (lenke) (count_over_time({service_name=\"dinesykmeldte\", kind=\"event\"}\n| logfmt app_namespace, app_environment, event_name, event_domain, event_data_schema_version, event_data_tiltakspakke, event_data_flate, event_data_gruppe, event_data_hendelse, event_data_fane, event_data_lenke\n| __error__=\"\"\n| app_namespace=\"team-esyfo\"\n| app_environment=\"prod-gcp\"\n| event_name=\"aid_stegoversikt\"\n| event_domain=\"aid\"\n| event_data_schema_version=\"1\"\n| event_data_tiltakspakke=\"2\"\n| event_data_flate=\"stegoversikt\"\n| event_data_gruppe=~\"tiltak|kontroll|utenfor_scope|blandet|ukjent\"\n| event_data_hendelse=~\"vist|skjul|vis|fane_valgt|lenke_klikket\"\n| label_format hendelse=event_data_hendelse, flate=event_data_flate, fane=event_data_fane, lenke=event_data_lenke\n| keep hendelse, flate, fane, lenke\n| hendelse=\"lenke_klikket\" | lenke=~\"tilrettelegging|samtalestotte|oppfolgingsplan|slik_dialogmote_1|om_dialogmote|videre_oppfolging|kontakt_nav\"\n[$__auto]))",
+                        "editorMode": "code",
+                        "queryType": "instant",
+                        "legendFormat": "{{lenke}}"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "rowsToFields",
+                  "spec": {
+                    "options": {
+                      "mappings": [
+                        {
+                          "fieldName": "lenke",
+                          "handlerKey": "field.name"
+                        },
+                        {
+                          "fieldName": "Value #A",
+                          "handlerKey": "field.value"
+                        },
+                        {
+                          "fieldName": "Time",
+                          "handlerKey": "__ignore"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "13.1.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "Ingen registreringer",
+                  "unit": "locale",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "min": 0,
+                  "fieldMinMax": false,
+                  "displayName": "${__field.name}"
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^tilrettelegging(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Tilrettelegging"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^samtalestotte(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Samtalestøtte"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^oppfolgingsplan(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Oppfølgingsplan"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^slik_dialogmote_1(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Slik foregår dialogmøte 1"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^om_dialogmote(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Om dialogmøter"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^videre_oppfolging(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Videre oppfølging"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^kontakt_nav(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Kontakt Nav"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "displayMode": "basic",
+                "orientation": "horizontal",
+                "valueMode": "text",
+                "namePlacement": "left",
+                "showUnfilled": false,
+                "sizing": "manual",
+                "minVizHeight": 28,
+                "maxVizHeight": 48,
+                "minVizWidth": 8,
+                "text": {
+                  "titleSize": 14,
+                  "valueSize": 20
+                },
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-8": {
+        "kind": "Panel",
+        "spec": {
+          "id": 8,
+          "title": "Vist, lukket og åpnet",
+          "description": "Teller registrerte hendelser, ikke unike personer, virksomheter eller sykefravær. Ingen registreringer betyr ikke dokumentert null bruk, og tallene viser ikke effekt. Stegoversikten vises bare for ledere med minst én virksomhet i tiltaksgruppen. Vist på skjermen teller én gang per sidevisning, også når kortet er lukket. Kortet starter åpent på brede skjermer og lukket på smale. Lukket og åpnet av brukeren er klikk på knappen som skjuler eller viser innholdet. Mange lukkinger kan bety at kortet er i veien, eller at brukeren er ferdig med det.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "PEA2100DC89AE9FE2"
+                      },
+                      "spec": {
+                        "expr": "sum by (hendelse) (count_over_time({service_name=\"dinesykmeldte\", kind=\"event\"}\n| logfmt app_namespace, app_environment, event_name, event_domain, event_data_schema_version, event_data_tiltakspakke, event_data_flate, event_data_gruppe, event_data_hendelse, event_data_fane, event_data_lenke\n| __error__=\"\"\n| app_namespace=\"team-esyfo\"\n| app_environment=\"prod-gcp\"\n| event_name=\"aid_stegoversikt\"\n| event_domain=\"aid\"\n| event_data_schema_version=\"1\"\n| event_data_tiltakspakke=\"2\"\n| event_data_flate=\"stegoversikt\"\n| event_data_gruppe=~\"tiltak|kontroll|utenfor_scope|blandet|ukjent\"\n| event_data_hendelse=~\"vist|skjul|vis|fane_valgt|lenke_klikket\"\n| label_format hendelse=event_data_hendelse, flate=event_data_flate, fane=event_data_fane, lenke=event_data_lenke\n| keep hendelse, flate, fane, lenke\n| hendelse=~\"vist|skjul|vis\"\n[$__auto]))",
+                        "editorMode": "code",
+                        "queryType": "instant",
+                        "legendFormat": "{{hendelse}}"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "rowsToFields",
+                  "spec": {
+                    "options": {
+                      "mappings": [
+                        {
+                          "fieldName": "hendelse",
+                          "handlerKey": "field.name"
+                        },
+                        {
+                          "fieldName": "Value #A",
+                          "handlerKey": "field.value"
+                        },
+                        {
+                          "fieldName": "Time",
+                          "handlerKey": "__ignore"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "13.1.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "Ingen registreringer",
+                  "unit": "locale",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "min": 0,
+                  "fieldMinMax": false,
+                  "displayName": "${__field.name}"
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^vist(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Vist på skjermen"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^skjul(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Lukket av brukeren"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^vis(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Åpnet av brukeren"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^aapnet(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Seksjon åpnet"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^lenke(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Lenke klikket"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "displayMode": "basic",
+                "orientation": "horizontal",
+                "valueMode": "text",
+                "namePlacement": "left",
+                "showUnfilled": false,
+                "sizing": "manual",
+                "minVizHeight": 28,
+                "maxVizHeight": 48,
+                "minVizWidth": 8,
+                "text": {
+                  "titleSize": 14,
+                  "valueSize": 20
+                },
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-9": {
+        "kind": "Panel",
+        "spec": {
+          "id": 9,
+          "title": "Seksjoner åpnet",
+          "description": "Teller registrerte hendelser, ikke unike personer, virksomheter eller sykefravær. Ingen registreringer betyr ikke dokumentert null bruk, og tallene viser ikke effekt. Bare tiltaksgruppen ser dialogmøteinnholdet, men disse hendelsene har ikke med gruppen. Faro slår sammen to like hendelser rett etter hverandre, så samme seksjon åpnet to ganger på rad teller én gang. Gjelder dialogmøtesidene for arbeidsgiver og sykmeldt og introduksjonen til «Meld behov». Åpnet betyr ikke lest.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "PEA2100DC89AE9FE2"
+                      },
+                      "spec": {
+                        "expr": "sum by (element) (count_over_time({service_name=\"dialogmote-frontend\", kind=\"event\"}\n| logfmt app_namespace, app_environment, event_name, event_domain, event_data_schema_version, event_data_tiltakspakke, event_data_hendelse, event_data_flate, event_data_element\n| __error__=\"\"\n| app_namespace=\"team-esyfo\"\n| app_environment=\"prod-gcp\"\n| event_name=\"aid_dialogmote\"\n| event_domain=\"aid\"\n| event_data_schema_version=\"1\"\n| event_data_tiltakspakke=\"DIALOGMOTE_TILTAKSPAKKE_2\"\n| event_data_hendelse=~\"aapnet|lenke\"\n| event_data_flate=~\"oversikt_arbeidsgiver|oversikt_sykmeldt|meld_behov_arbeidsgiver\"\n| event_data_element=~\"forberede|hvem_med|bidrag|etter_mote|unntak|hjelp_utenom_mote|idebanken|hjelpemiddelsentral|kontakt_nav\"\n| label_format hendelse=event_data_hendelse, flate=event_data_flate, element=event_data_element\n| keep hendelse, flate, element\n| hendelse=\"aapnet\"\n[$__auto]))",
+                        "editorMode": "code",
+                        "queryType": "instant",
+                        "legendFormat": "{{element}}"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "rowsToFields",
+                  "spec": {
+                    "options": {
+                      "mappings": [
+                        {
+                          "fieldName": "element",
+                          "handlerKey": "field.name"
+                        },
+                        {
+                          "fieldName": "Value #A",
+                          "handlerKey": "field.value"
+                        },
+                        {
+                          "fieldName": "Time",
+                          "handlerKey": "__ignore"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "13.1.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "Ingen registreringer",
+                  "unit": "locale",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "min": 0,
+                  "fieldMinMax": false,
+                  "displayName": "${__field.name}"
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^forberede(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Slik forbereder du deg"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^hvem_med(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Hvem andre kan være med"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^bidrag(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Hva du bidrar med"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^etter_mote(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Etter møtet"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^unntak(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Unntak fra dialogmøte"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^hjelp_utenom_mote(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Hjelp utenom dialogmøtet"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^idebanken(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Idébanken"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^hjelpemiddelsentral(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Hjelpemiddelsentralen"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^kontakt_nav(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Kontakt Nav"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "displayMode": "basic",
+                "orientation": "horizontal",
+                "valueMode": "text",
+                "namePlacement": "left",
+                "showUnfilled": false,
+                "sizing": "manual",
+                "minVizHeight": 28,
+                "maxVizHeight": 48,
+                "minVizWidth": 8,
+                "text": {
+                  "titleSize": 14,
+                  "valueSize": 20
+                },
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-10": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10,
+          "title": "Lenker klikket",
+          "description": "Teller registrerte hendelser, ikke unike personer, virksomheter eller sykefravær. Ingen registreringer betyr ikke dokumentert null bruk, og tallene viser ikke effekt. Bare tiltaksgruppen ser dialogmøteinnholdet, men disse hendelsene har ikke med gruppen. Faro slår sammen to like hendelser rett etter hverandre, så samme seksjon åpnet to ganger på rad teller én gang. Klikk på eksterne lenker i dialogmøteinnholdet.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "PEA2100DC89AE9FE2"
+                      },
+                      "spec": {
+                        "expr": "sum by (element) (count_over_time({service_name=\"dialogmote-frontend\", kind=\"event\"}\n| logfmt app_namespace, app_environment, event_name, event_domain, event_data_schema_version, event_data_tiltakspakke, event_data_hendelse, event_data_flate, event_data_element\n| __error__=\"\"\n| app_namespace=\"team-esyfo\"\n| app_environment=\"prod-gcp\"\n| event_name=\"aid_dialogmote\"\n| event_domain=\"aid\"\n| event_data_schema_version=\"1\"\n| event_data_tiltakspakke=\"DIALOGMOTE_TILTAKSPAKKE_2\"\n| event_data_hendelse=~\"aapnet|lenke\"\n| event_data_flate=~\"oversikt_arbeidsgiver|oversikt_sykmeldt|meld_behov_arbeidsgiver\"\n| event_data_element=~\"forberede|hvem_med|bidrag|etter_mote|unntak|hjelp_utenom_mote|idebanken|hjelpemiddelsentral|kontakt_nav\"\n| label_format hendelse=event_data_hendelse, flate=event_data_flate, element=event_data_element\n| keep hendelse, flate, element\n| hendelse=\"lenke\"\n[$__auto]))",
+                        "editorMode": "code",
+                        "queryType": "instant",
+                        "legendFormat": "{{element}}"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "rowsToFields",
+                  "spec": {
+                    "options": {
+                      "mappings": [
+                        {
+                          "fieldName": "element",
+                          "handlerKey": "field.name"
+                        },
+                        {
+                          "fieldName": "Value #A",
+                          "handlerKey": "field.value"
+                        },
+                        {
+                          "fieldName": "Time",
+                          "handlerKey": "__ignore"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "13.1.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "Ingen registreringer",
+                  "unit": "locale",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "min": 0,
+                  "fieldMinMax": false,
+                  "displayName": "${__field.name}"
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^forberede(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Slik forbereder du deg"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^hvem_med(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Hvem andre kan være med"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^bidrag(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Hva du bidrar med"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^etter_mote(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Etter møtet"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^unntak(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Unntak fra dialogmøte"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^hjelp_utenom_mote(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Hjelp utenom dialogmøtet"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^idebanken(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Idébanken"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^hjelpemiddelsentral(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Hjelpemiddelsentralen"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "/^kontakt_nav(?:$|\\s|\\{)/"
+                    },
+                    "properties": [
+                      {
+                        "id": "displayName",
+                        "value": "Kontakt Nav"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "displayMode": "basic",
+                "orientation": "horizontal",
+                "valueMode": "text",
+                "namePlacement": "left",
+                "showUnfilled": false,
+                "sizing": "manual",
+                "minVizHeight": 28,
+                "maxVizHeight": 48,
+                "minVizWidth": 8,
+                "text": {
+                  "titleSize": 14,
+                  "valueSize": 20
+                },
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-11": {
+        "kind": "Panel",
+        "spec": {
+          "id": 11,
+          "title": "Innhold per flate",
+          "description": "Teller registrerte hendelser, ikke unike personer, virksomheter eller sykefravær. Ingen registreringer betyr ikke dokumentert null bruk, og tallene viser ikke effekt. Bare tiltaksgruppen ser dialogmøteinnholdet, men disse hendelsene har ikke med gruppen. Faro slår sammen to like hendelser rett etter hverandre, så samme seksjon åpnet to ganger på rad teller én gang. Fordeling på flate, slik at arbeidsgiver og sykmeldt kan sammenlignes. Antall visninger av hver flate står øverst i dashboardet.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "PEA2100DC89AE9FE2"
+                      },
+                      "spec": {
+                        "expr": "sum by (flate, hendelse, element) (count_over_time({service_name=\"dialogmote-frontend\", kind=\"event\"}\n| logfmt app_namespace, app_environment, event_name, event_domain, event_data_schema_version, event_data_tiltakspakke, event_data_hendelse, event_data_flate, event_data_element\n| __error__=\"\"\n| app_namespace=\"team-esyfo\"\n| app_environment=\"prod-gcp\"\n| event_name=\"aid_dialogmote\"\n| event_domain=\"aid\"\n| event_data_schema_version=\"1\"\n| event_data_tiltakspakke=\"DIALOGMOTE_TILTAKSPAKKE_2\"\n| event_data_hendelse=~\"aapnet|lenke\"\n| event_data_flate=~\"oversikt_arbeidsgiver|oversikt_sykmeldt|meld_behov_arbeidsgiver\"\n| event_data_element=~\"forberede|hvem_med|bidrag|etter_mote|unntak|hjelp_utenom_mote|idebanken|hjelpemiddelsentral|kontakt_nav\"\n| label_format hendelse=event_data_hendelse, flate=event_data_flate, element=event_data_element\n| keep hendelse, flate, element\n\n[$__auto]))",
+                        "editorMode": "code",
+                        "queryType": "instant",
+                        "legendFormat": "Hendelser"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "options": {
+                      "excludeByName": {
+                        "Time": true
+                      },
+                      "renameByName": {
+                        "flate": "Flate",
+                        "hendelse": "Hendelse",
+                        "element": "Innhold",
+                        "Value #A": "Hendelser"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "13.1.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "Ingen registreringer",
+                  "unit": "locale",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "filterable": true
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Flate"
+                    },
+                    "properties": [
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "type": "value",
+                            "options": {
+                              "stegoversikt": {
+                                "text": "Stegoversikten i Dine sykmeldte"
+                              },
+                              "oversikt_arbeidsgiver": {
+                                "text": "Dialogmøtesiden · arbeidsgiver"
+                              },
+                              "oversikt_sykmeldt": {
+                                "text": "Dialogmøtesiden · sykmeldt"
+                              },
+                              "meld_behov_arbeidsgiver": {
+                                "text": "«Meld behov» · arbeidsgiver"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Hendelse"
+                    },
+                    "properties": [
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "type": "value",
+                            "options": {
+                              "vist": {
+                                "text": "Vist på skjermen"
+                              },
+                              "skjul": {
+                                "text": "Lukket av brukeren"
+                              },
+                              "vis": {
+                                "text": "Åpnet av brukeren"
+                              },
+                              "aapnet": {
+                                "text": "Seksjon åpnet"
+                              },
+                              "lenke": {
+                                "text": "Lenke klikket"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Innhold"
+                    },
+                    "properties": [
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "type": "value",
+                            "options": {
+                              "forberede": {
+                                "text": "Slik forbereder du deg"
+                              },
+                              "hvem_med": {
+                                "text": "Hvem andre kan være med"
+                              },
+                              "bidrag": {
+                                "text": "Hva du bidrar med"
+                              },
+                              "etter_mote": {
+                                "text": "Etter møtet"
+                              },
+                              "unntak": {
+                                "text": "Unntak fra dialogmøte"
+                              },
+                              "hjelp_utenom_mote": {
+                                "text": "Hjelp utenom dialogmøtet"
+                              },
+                              "idebanken": {
+                                "text": "Idébanken"
+                              },
+                              "hjelpemiddelsentral": {
+                                "text": "Hjelpemiddelsentralen"
+                              },
+                              "kontakt_nav": {
+                                "text": "Kontakt Nav"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "showHeader": true,
+                "cellHeight": "sm",
+                "footer": {
+                  "show": false
+                },
+                "sortBy": [
+                  {
+                    "displayName": "Hendelser",
+                    "desc": true
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "layout": {
+      "kind": "RowsLayout",
+      "spec": {
+        "rows": [
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Når tiltakene fram? · tiltaksgruppen",
+              "collapse": false,
+              "hideHeader": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-1"
+                        },
+                        "height": 7,
+                        "width": 12,
+                        "x": 0,
+                        "y": 0
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-2"
+                        },
+                        "height": 7,
+                        "width": 12,
+                        "x": 12,
+                        "y": 0
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "«Meld behov» · tiltaksgruppen og kontrollgruppen",
+              "collapse": false,
+              "hideHeader": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-3"
+                        },
+                        "height": 6,
+                        "width": 8,
+                        "x": 0,
+                        "y": 0
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-4"
+                        },
+                        "height": 6,
+                        "width": 8,
+                        "x": 8,
+                        "y": 0
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-5"
+                        },
+                        "height": 6,
+                        "width": 8,
+                        "x": 16,
+                        "y": 0
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Stegoversikten i Dine sykmeldte · tiltaksgruppen",
+              "collapse": false,
+              "hideHeader": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-6"
+                        },
+                        "height": 7,
+                        "width": 7,
+                        "x": 0,
+                        "y": 0
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-7"
+                        },
+                        "height": 7,
+                        "width": 10,
+                        "x": 7,
+                        "y": 0
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-8"
+                        },
+                        "height": 7,
+                        "width": 7,
+                        "x": 17,
+                        "y": 0
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Dialogmøtesidene · tiltaksgruppen",
+              "collapse": false,
+              "hideHeader": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-9"
+                        },
+                        "height": 8,
+                        "width": 12,
+                        "x": 0,
+                        "y": 0
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-10"
+                        },
+                        "height": 8,
+                        "width": 12,
+                        "x": 12,
+                        "y": 0
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-11"
+                        },
+                        "height": 8,
+                        "width": 24,
+                        "x": 0,
+                        "y": 8
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "links": [
+      {
+        "title": "Om tallene",
+        "tooltip": "",
+        "type": "link",
+        "url": "https://navikt.github.io/team-esyfo/aid/tiltakspakke-2-dashboard",
+        "targetBlank": true,
+        "icon": "info",
+        "tags": [],
+        "asDropdown": false,
+        "includeVars": false,
+        "keepTime": false
+      },
+      {
+        "title": "Feiloversikt",
+        "tooltip": "",
+        "type": "link",
+        "url": "https://grafana.nav.cloud.nais.io/d/team-esyfo-feiloversikt",
+        "targetBlank": true,
+        "icon": "external link",
+        "tags": [],
+        "asDropdown": false,
+        "includeVars": false,
+        "keepTime": true
+      }
+    ],
+    "liveNow": false,
+    "preload": false,
+    "tags": [
+      "team-esyfo",
+      "aid",
+      "produktbruk",
+      "managed-as-code"
+    ],
+    "timeSettings": {
+      "autoRefresh": "15m",
+      "autoRefreshIntervals": [
+        "5m",
+        "15m",
+        "1h"
+      ],
+      "fiscalYearStartMonth": 0,
+      "from": "now-7d",
+      "to": "now",
+      "hideTimepicker": false,
+      "timezone": "browser"
+    },
+    "variables": []
+  }
+}

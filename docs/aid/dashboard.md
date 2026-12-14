@@ -2,6 +2,13 @@
 
 [Åpne AID-dashboardet](https://grafana.nav.cloud.nais.io/d/aufd2lm).
 
+::: warning Tiltakspakke 1 er avsluttet
+Tiltakspakke 1 ble avsluttet 25. november 2026, og målingene er fjernet fra
+appene. Dashboardet får derfor ikke nye data. Siden beskriver tallene slik de
+var i forsøksperioden. Bruken av tiltakspakke 2 står på
+[Tiltakspakke 2: om tallene](./tiltakspakke-2-dashboard).
+:::
+
 Dashboardet viser registrert bruk av tiltakspakke 1 i produksjon: ferdigstilte
 oppfølgingsplaner, påminnelsesvalg og om tilbudene kommer fram. Det viser handlinger, ikke unike
 personer eller effekten av pakken. Designvalg og videre prioriteringer er
