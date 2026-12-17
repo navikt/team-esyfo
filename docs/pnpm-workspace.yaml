@@ -3,3 +3,7 @@ allowBuilds:
   esbuild: true
 minimumReleaseAge: 4320
 blockExoticSubdeps: true
+
+# VitePress 1.6.4 pulls in Vite 5. Remove when VitePress ships a fix for GHSA-p4f5-76q4-ffq7.
+overrides:
+  'vitepress@1.6.4>vite': 6.4.6
