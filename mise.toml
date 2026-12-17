@@ -1,7 +1,7 @@
 [tools]
 java = "25"
-pnpm = "11.3.0"
-node = "24"
+pnpm = "12.29.0"
+node = "26"
 
 [tasks."wiki:install"]
 description = "Install wiki dependencies"
