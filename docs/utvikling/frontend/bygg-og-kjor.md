@@ -2,15 +2,14 @@
 
 :::warning Forutsetninger
 - Git og GitHub-konto med tilgang til Navikt.
-- Node.js (versjonen avhenger av appen du skal starte). Det er lurt å bruke en node­manager som [Mise](https://mise.jdx.dev/) for å bytte versjoner.
-- pnpm (følger med Node)
-- [GitHub Personal Access Token (PAT)](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages) — tokenet må settes i variabelen `NPM_AUTH_TOKEN`. Husk å aktivere SSO for Navikt!
+- [GitHub CLI](https://cli.github.com/) (`gh`) for tilgang til GitHub Packages.
+- Node.js og pnpm. Versjonene avhenger av appen du skal starte. Bruk [Mise](https://mise.jdx.dev/) til å bytte mellom versjonene når du jobber i ulike repoer.
 - SSH-nøkkel for å kunne pushe til repoet.
 :::
 
 ## 🚀 Kom i gang
 
-Alle våre frontendrepoer har en [Mise](https://mise.jdx.dev)-konfigurasjonsfil (`.mise.toml`) med konfigurerte Node- og pnpm-versjon. Kjør `mise task` for å se alle tilgjengelige tasks for prosjektet.
+Frontendrepoene angir versjonene av Node.js og pnpm i `.mise.toml`. Kjør `mise task` for å se oppgavene i repoet.
 
 Klon repoet:
 
@@ -20,6 +19,16 @@ Klon repoet:
 git clone https://github.com/navikt/[repository-name]
 cd [repository-name]
 ```
+
+### Gi GitHub CLI lesetilgang til pakker
+
+Logg inn med `gh auth login --hostname github.com` hvis du ikke allerede er innlogget. Gi deretter GitHub CLI lesetilgang til pakker. Godkjenn SSO for Navikt hvis GitHub ber om det.
+
+```bash
+gh auth refresh --hostname github.com --scopes read:packages
+```
+
+### Start appen
 
 Start lokal utviklingsserver:
 
