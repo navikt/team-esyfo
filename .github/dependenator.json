@@ -1,12 +1,12 @@
 {
-  "nightly": false,
+  "nightly": true,
   "automerge": "preview",
   "allowNais": false,
   "java": "25",
   "gradleDirectory": "",
   "command": "",
   "network": [],
-  "instructions": "",
-  "profile": "off",
-  "ref": "67c44a0c8debc9163fbad45a56508cf8e71f46a4"
+  "instructions": "Sjekk oppdateringer i docs mot pnpm-lock.yaml, Vue, vue-tsc og VitePress. Bygg med pnpm --dir docs build når verktøyene er tilgjengelige. For notebooks brukes ./gradlew build --no-daemon i notebooks. Oppgi hva som må bekreftes i ordinær CI. Ikke endre publiserte kontrakter eller deploy.",
+  "profile": "manual",
+  "ref": "c075eb9caea13232eeae5088117743b18edfed99"
 }

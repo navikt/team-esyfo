@@ -4,6 +4,7 @@ updates:
   - package-ecosystem: github-actions
     directory: '/'
     exclude-paths:
+      - ".github/workflows/dependenator.lock.yml"
       - ".github/workflows/dependenator-automerge.yaml"
       - ".github/workflows/dependabot-automerge.yaml"
     schedule:
